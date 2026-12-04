@@ -8,60 +8,61 @@ description: >
   "scaffold the app", "set up the codebase", "let's start the project".
   Use AFTER /10x-tech-stack-selector.
 ---
-# Bootstrapper: Od stosu technologicznego do projektu ze szkieletem
 
-Ta umiejętność jest ostatnim ogniwem sekwencji bootstrap (`/10x-shape → /10x-prd → /10x-tech-stack-selector → 10x-bootstrapper`). Jej jedyne zadanie: przekształcić pisemne przekazanie stosu technologicznego w projekt ze szkieletem w bieżącym katalogu roboczym, z wynikami weryfikacji zapisanymi do przeglądu przez użytkownika.
+# Bootstrapper: From Tech Stack to Scaffolded Project
 
-Umiejętność jest **konsumentem rejestru**, a nie jego właścicielem. Rejestr starterów znajduje się w `/10x-tech-stack-selector` (`/skills/10x-tech-stack-selector/references/starter-registry.yaml`); bootstrapper wyszukuje wybraną kartę według `starter_id`, podstawia jej `cmd_template` i kieruje do właściwej strategii cwd. Jedynym wyjątkiem jest `starter_id: custom` — framework wybrany przez użytkownika, którego nie ma w rejestrze. Nie ma karty; bootstrapper ustala oficjalne polecenie generatora frameworka z `custom_starter.docs_url`, pokazuje je użytkownikowi i uruchamia wyłącznie po wyraźnej akceptacji (zobacz `references/scaffold-merge.md` § Custom starter). Walidator CI (`scripts/validate-starter-registry-sync.mjs`) zapobiega odwoływaniu się przez bootstrapper do `starter_id`, którego brakuje w tym rejestrze.
+This skill is the chain-tail of the bootstrap sequence (`/10x-shape → /10x-prd → /10x-tech-stack-selector → 10x-bootstrapper`). Its single job: turn a written tech-stack hand-off into a scaffolded project in the current working directory, with verification findings logged for the user to review.
 
-v1 działa **wyłącznie w trybie łańcuchowym**. Bez `context/foundation/tech-stack.md` umiejętność odmawia i przekierowuje do `/10x-tech-stack-selector`. Nie ma wbudowanego mini-przekazania ani trybu samodzielnego. Stos spoza rejestru dociera do bootstrapper wyłącznie przez przekazanie jako `starter_id: custom`. v1 również **nie** generuje `AGENTS.md` / `the project's AI configuration file (AGENTS.md)` — ta odpowiedzialność należy do przyszłej umiejętności M1L4.
+The skill is a **registry consumer**, not a registry owner. The starter registry lives in `/10x-tech-stack-selector` (`/skills/10x-tech-stack-selector/references/starter-registry.yaml`); bootstrapper looks up the chosen card by `starter_id`, substitutes its `cmd_template`, and dispatches to the right cwd strategy. The one exception is `starter_id: custom` — a framework the user picked that the registry does not carry. There is no card; bootstrapper resolves the framework's official generator command from `custom_starter.docs_url`, shows it to the user, and runs it only after explicit approval (see `references/scaffold-merge.md` § Custom starter). A CI validator (`scripts/validate-starter-registry-sync.mjs`) prevents bootstrapper from referencing a `starter_id` absent from that registry.
 
-## Kiedy uruchamiać
+v1 is **chain-mode only**. Without `context/foundation/tech-stack.md`, the skill refuses and redirects to `/10x-tech-stack-selector`. There is no inline mini-handoff and no standalone-mode. A stack outside the registry reaches bootstrapper only through the hand-off, as `starter_id: custom`. v1 also does **not** generate `AGENTS.md` / `the project's AI configuration file (AGENTS.md)` — that responsibility belongs to a future M1L4 skill.
 
-Użyj, gdy istnieje `context/foundation/tech-stack.md` i użytkownik jest gotowy utworzyć szkielet. Frazy wyzwalające: „bootstrap the project”, „scaffold the app”, „set up the codebase”, „let's start the project”, „spin up the repo” lub jakiekolwiek naturalne działanie następcze po uruchomieniu `/10x-tech-stack-selector`, które właśnie zapisało przekazanie.
+## When to trigger
 
-Warunkiem wstępnym jest pojedynczy plik na dysku: `context/foundation/tech-stack.md`. Umiejętność nigdy nie korzysta awaryjnie z historii rozmowy, nie uruchamia ponownie wywiadu dotyczącego stosu technologicznego ani nie akceptuje stosu podanego inline.
+Use when `context/foundation/tech-stack.md` exists and the user is ready to scaffold. Trigger phrases: "bootstrap the project", "scaffold the app", "set up the codebase", "let's start the project", "spin up the repo", or any natural follow-up to a `/10x-tech-stack-selector` run that just wrote the hand-off.
 
-## Kiedy pominąć
+The precondition is a single file on disk: `context/foundation/tech-stack.md`. The skill never falls back to conversation history, never re-runs the tech-stack interview, never accepts a stack named inline.
 
-Pomiń, gdy:
+## When to skip
 
-- Użytkownik jest w trakcie implementacji w istniejącej bazie kodu i prosi o dodanie pojedynczej biblioteki lub zastąpienie pojedynczej zależności — to obszar `/10x-frame`, nie bootstrap.
-- Użytkownik podaje stos inline bez pasującego przekazania — przekieruj do `/10x-tech-stack-selector`. Rejestruje on każdy framework, również te bez karty rejestru (jako `starter_id: custom`).
-- Brakuje `context/foundation/tech-stack.md` — sprawdzenie warunku wstępnego w Kroku 0 obsługuje to jawnym przekierowaniem.
+Skip when:
 
-## Wymagane dane wejściowe
+- The user is mid-implementation on an existing codebase asking to add a single library or replace a single dependency — that is `/10x-frame` territory, not bootstrap.
+- The user names a stack inline without a matching hand-off — redirect to `/10x-tech-stack-selector`. It records any framework, including ones without a registry card (as `starter_id: custom`).
+- `context/foundation/tech-stack.md` is absent — the precondition check at Step 0 handles this with an explicit redirect.
 
-1. `context/foundation/tech-stack.md` — przekazanie zapisane przez `/10x-tech-stack-selector`. Kontrakt: zobacz `references/handoff-consumer.md` (który wskazuje `/10x-tech-stack-selector/references/handoff-schema.md` jako autorytatywny schemat).
-2. Wybrana karta z `/skills/10x-tech-stack-selector/references/starter-registry.yaml`. Rozwiązywana przez wyszukiwanie `starter_id`. Zawiera `cmd_template`, `language_family`, `bootstrapper_confidence`, `toolchain.package_manager`, `deployment_defaults`. Dla `starter_id: custom` nie ma karty; zastępuje ją blok `custom_starter` przekazania (`name`, `docs_url`).
-3. `references/bootstrapper-config.yaml` — nadpisania `cwd_strategy` dla poszczególnych starterów po stronie bootstrapper + wyszukiwanie `language_family → audit_command`. Dołączony do umiejętności.
-4. `references/handoff-consumer.md` — dołączony. Ładowany w Kroku 0.
-5. `references/refusal-protocol.md` — dołączony. Ładowany, gdy zostanie spełniony dowolny warunek odmowy.
-6. `references/pre-scaffold-verification.md` — dołączony. Ładowany w Kroku 1.
-7. `references/scaffold-merge.md` — dołączony. Ładowany w Kroku 2.
-8. `references/post-scaffold-verification.md` — dołączony. Ładowany w Kroku 3.
-9. `references/verification-log-schema.md` — dołączony. Ładowany w Kroku 4.
+## Required inputs
 
-## Początkowa odpowiedź
+1. `context/foundation/tech-stack.md` — the hand-off written by `/10x-tech-stack-selector`. Contract: see `references/handoff-consumer.md` (which pins to `/10x-tech-stack-selector/references/handoff-schema.md` as the authoritative schema).
+2. The chosen card from `/skills/10x-tech-stack-selector/references/starter-registry.yaml`. Resolved by `starter_id` lookup. Carries `cmd_template`, `language_family`, `bootstrapper_confidence`, `toolchain.package_manager`, `deployment_defaults`. For `starter_id: custom` there is no card; the hand-off's `custom_starter` block (`name`, `docs_url`) stands in for it.
+3. `references/bootstrapper-config.yaml` — bootstrapper-side per-starter `cwd_strategy` overrides + `language_family → audit_command` lookup. Bundled with the skill.
+4. `references/handoff-consumer.md` — bundled. Loaded at Step 0.
+5. `references/refusal-protocol.md` — bundled. Loaded when any refusal condition trips.
+6. `references/pre-scaffold-verification.md` — bundled. Loaded at Step 1.
+7. `references/scaffold-merge.md` — bundled. Loaded at Step 2.
+8. `references/post-scaffold-verification.md` — bundled. Loaded at Step 3.
+9. `references/verification-log-schema.md` — bundled. Loaded at Step 4.
 
-Gdy ta umiejętność zostanie wywołana:
+## Initial Response
 
-1. **Jeśli podano argument ścieżki** (np. `/10x-bootstrapper @context/foundation/tech-stack-v2.md` lub `/10x-bootstrapper path/to/tech-stack.md`), usuń początkowy znak `@`, jeśli występuje, i użyj ścieżki dosłownie jako lokalizacji przekazania dla tego uruchomienia.
-2. **Jeśli nie podano argumentu**, domyślnie ustaw ścieżkę przekazania na `context/foundation/tech-stack.md`.
+When this skill is invoked:
 
-Przenieś rozwiązaną ścieżkę przez Krok 0; pozostała część workflow działa na niej jako `<handoff-path>`.
+1. **If a path argument was provided** (e.g. `/10x-bootstrapper @context/foundation/tech-stack-v2.md` or `/10x-bootstrapper path/to/tech-stack.md`), strip a leading `@` if present and use the path verbatim as the hand-off location for this run.
+2. **If no argument was provided**, default the hand-off path to `context/foundation/tech-stack.md`.
+
+Carry the resolved path through Step 0; the rest of the workflow operates on it as `<handoff-path>`.
 
 ## Workflow
 
-### Krok 0 — Warunek wstępny przekazania
+### Step 0 — Hand-off precondition
 
-Sprawdź warunek wstępny przekazania względem rozwiązanej ścieżki:
+Check the hand-off precondition against the resolved path:
 
 ```bash
 test -f "<handoff-path>"
 ```
 
-**Jeśli plik nie istnieje**, wykonaj dokładnie to i ZATRZYMAJ SIĘ — bez awaryjnego wywiadu, bez wbudowanego mini-przekazania, bez odczytywania rozmowy w poszukiwaniu zastępczego wyboru stosu:
+**If absent**, do exactly this and STOP — no fallback interview, no inline mini-handoff, no reading the conversation for a substitute stack pick:
 
 ```bash
 echo -n "/10x-tech-stack-selector" | pbcopy 2>/dev/null || echo -n "/10x-tech-stack-selector" | clip.exe 2>/dev/null || echo -n "/10x-tech-stack-selector" | xclip -selection clipboard 2>/dev/null || true
@@ -72,17 +73,17 @@ echo -n "/10x-tech-stack-selector" | pbcopy 2>/dev/null || echo -n "/10x-tech-st
 Set-Clipboard "/10x-tech-stack-selector"
 ```
 
-Wyświetl dosłownie (podstaw rozwiązaną ścieżkę; jeśli użyto wartości domyślnej, jest to `context/foundation/tech-stack.md`):
+Print verbatim (substitute the resolved path; if defaulted, this is `context/foundation/tech-stack.md`):
 
 ```
 Bootstrapper requires a tech-stack hand-off at `<handoff-path>`. Run `/10x-tech-stack-selector` first, then re-invoke.
 ```
 
-Następnie ZATRZYMAJ SIĘ. Kontekst rozmowy **nie** jest rozwiązaniem awaryjnym — nawet jeśli wybór stosu został omówiony wcześniej na czacie, umiejętność wymaga pliku na dysku. Pełny zestaw warunków odmowy i ciągów schowka znajdziesz w `references/refusal-protocol.md`.
+Then STOP. The conversation context is **not** a fallback — even if a stack pick was discussed earlier in chat, the skill demands the file on disk. See `references/refusal-protocol.md` for the full set of refusal conditions and clipboard strings.
 
-**Jeśli plik istnieje**, przeczytaj go W CAŁOŚCI (bez `limit`/`offset`) i kontynuuj. Przeanalizuj frontmatter zgodnie z `references/handoff-consumer.md` i rozwiąż wybraną kartę przez wyszukiwanie `starter_id` w `/skills/10x-tech-stack-selector/references/starter-registry.yaml`. Jeśli wyszukiwanie się nie powiedzie, wykonaj odmowę z powodu rozbieżności rejestru z `references/refusal-protocol.md` i ZATRZYMAJ SIĘ. Jeśli `starter_id` ma wartość `custom`, pomiń wyszukiwanie i użyj zamiast tego `custom_starter` (odmowa nadal obowiązuje, jeśli w tym bloku brakuje `name`).
+**If present**, read it FULLY (no `limit`/`offset`) and proceed. Parse the frontmatter per `references/handoff-consumer.md` and resolve the chosen card by `starter_id` lookup against `/skills/10x-tech-stack-selector/references/starter-registry.yaml`. If the lookup fails, run the registry-drift refusal from `references/refusal-protocol.md` and STOP. If `starter_id` is `custom`, skip the lookup and use `custom_starter` instead (the refusal still applies if that block is missing its `name`).
 
-Powtórz użytkownikowi wykorzystane pola jako podsumowanie do potwierdzenia lub poprawienia:
+Echo the consumed fields back to the user as a confirm-or-correct summary:
 
 ```
 Hand-off received:
@@ -96,78 +97,78 @@ Hand-off received:
   Feature flags:  <comma list of has_* set to true, or "none">
 ```
 
-Zapytaj użytkownika: „Kontynuować z tym przekazaniem, czy najpierw coś poprawić?”
+Ask the user: "Proceed with this hand-off, or correct something first?"
 
-- **Kontynuuj (zalecane)** — Kontynuuj z przekazaniem w odczytanej postaci.
-- **Popraw wartość** — Zapytaj, które pole zastąpić dla tego uruchomienia; plik na dysku pozostaje niezmieniony.
-- **Zatrzymaj — najpierw popraw przekazanie** — Zakończ. Uruchom ponownie `/10x-tech-stack-selector`, aby zaktualizować tech-stack.md, a następnie wywołaj ponownie.
+- **Proceed (Recommended)** — Continue with the hand-off as read.
+- **Correct a value** — Ask which field to override for this run; the file on disk is unchanged.
+- **Stop — fix the hand-off first** — Exit. Re-run `/10x-tech-stack-selector` to update tech-stack.md, then re-invoke.
 
-Jeśli wybrano „Popraw wartość”: zapytaj, które pole, zapisz nadpisanie i kontynuuj z nadpisaniem zastosowanym wyłącznie dla tej sesji. Następnie uruchom ochronę zapełnionego cwd z `references/refusal-protocol.md` (ostrzeż i poproś o potwierdzenie, jeśli cwd zawiera już odcisk w kształcie szkieletu, taki jak `package.json`, `Cargo.toml`, `Gemfile`, `pyproject.toml` itd.).
+If "Correct a value": ask which field, capture an override, proceed with the override applied for this session only. Then run the populated-cwd guard from `references/refusal-protocol.md` (warn-and-confirm if cwd already carries a scaffold-shaped fingerprint such as `package.json`, `Cargo.toml`, `Gemfile`, `pyproject.toml`, etc.).
 
-### Krok 1 — Weryfikacja przed utworzeniem szkieletu
+### Step 1 — Pre-scaffold verification
 
-Przed uruchomieniem CLI startera wykonaj lekkie sprawdzenie aktualności opisane w `references/pre-scaffold-verification.md`. Przeczytaj teraz tę referencję. Ten etap jest tylko do odczytu — bez klonowania, bez instalacji, bez zmian w systemie plików — i ma charakter informacyjny, a nie blokujący: każde ustalenie to WARN-AND-CONTINUE.
+Before running the starter's CLI, run the light recency check described in `references/pre-scaffold-verification.md`. Read that reference now. The slot is read-only — no clone, no install, no filesystem changes — and is educational, not gating: every finding is WARN-AND-CONTINUE.
 
-Sekwencja:
+Sequence:
 
-1. Z wybranej karty wyprowadź nazwę pakietu npm z `cmd_template`, jeśli `hints.language_family == js` i szablon wywołuje CLI `create-*` (np. `npm create next-app` → `create-next-app`, `npm create astro` → `create-astro`, `npm create vite` → `create-vite`). Jeśli szablon zaczyna się od `git clone`, pomiń krok npm.
-2. Jeśli wyprowadzono nazwę pakietu, uruchom `npm view <package> version` i `npm view <package> time.modified`.
-3. Z wybranej karty przeanalizuj `docs_url`. Jeśli wskazuje na `github.com/<owner>/<repo>`, uruchom `gh api repos/<owner>/<repo> --jq '.pushed_at'`.
-4. Oblicz poziom istotności według progów w `pre-scaffold-verification.md` (fresh / aged / stale).
-Dla `starter_id: custom`: pomiń krok npm i uruchom sprawdzenie GitHub względem `custom_starter.docs_url` tylko wtedy, gdy jest to URL GitHub; w przeciwnym razie zapisz „no recency signal available”.
+1. From the chosen card, derive the npm package name from `cmd_template` if `hints.language_family == js` and the template invokes a `create-*` CLI (e.g., `npm create next-app` → `create-next-app`, `npm create astro` → `create-astro`, `npm create vite` → `create-vite`). If the template starts with `git clone`, skip the npm step.
+2. If a package name was derived, run `npm view <package> version` and `npm view <package> time.modified`.
+3. From the chosen card, parse `docs_url`. If it points at `github.com/<owner>/<repo>`, run `gh api repos/<owner>/<repo> --jq '.pushed_at'`.
+4. Compute severity per the thresholds in `pre-scaffold-verification.md` (fresh / aged / stale).
+For `starter_id: custom`: skip the npm step and run the GitHub check against `custom_starter.docs_url` only if it is a GitHub URL; otherwise log "no recency signal available".
 
-5. Wyświetl w rozmowie jedną linię podsumowania. Dodaj poprzedzone jedną linią ostrzeżenie „Heads-up”, jeśli którykolwiek sygnał jest stale. Nigdy nie blokuj — niezależnie od tego przejdź do Kroku 2.
-6. Umieść rozwiązany pakiet (jeśli istnieje), adres URL repozytorium GitHub (jeśli istnieje), oba znaczniki czasu i oba poziomy istotności w rekordzie weryfikacji w pamięci. Krok 4 zapisuje ten rekord na dysku.
+5. Print one summary line in conversation. Prepend a one-line "Heads-up" warning if any signal is stale. Never block — proceed to Step 2 regardless.
+6. Stage the resolved package name (if any), GitHub repo URL (if any), both timestamps, and both severities into the in-memory verification record. Step 4 writes that record to disk.
 
-Jeśli wywołanie sieciowe się nie powiedzie, zapisz błąd i kontynuuj z częściowym rekordem — zobacz „Failure mode” w referencji.
+If a network call fails, log the error and continue with the partial record — see "Failure mode" in the reference.
 
-Wyszukaj teraz `cwd_strategy` dla wybranego `starter_id` w `references/bootstrapper-config.yaml` (domyślnie `subdir-then-move`, jeśli identyfikatora nie ma na liście). Krok 2 tego potrzebuje. Jednocześnie wyszukaj `audit_commands[<hints.language_family>]` z tego samego pliku i przygotuj je dla Kroku 3 (wartość `null` oznacza, że Krok 3 pominie audyt i odnotuje pominięcie w dzienniku).
+Look up `cwd_strategy` for the chosen `starter_id` from `references/bootstrapper-config.yaml` now (default to `subdir-then-move` if the id is not listed). Step 2 needs it. Look up `audit_commands[<hints.language_family>]` from the same file at the same time and stage it for Step 3 (a `null` value means Step 3 will skip the audit and note the skip in the log).
 
-### Krok 2 — Utwórz szkielet i scal
+### Step 2 — Scaffold and merge
 
-Przeczytaj teraz `references/scaffold-merge.md`. Zawiera pełny mechanizm dla trzech strategii cwd, macierz konfliktów, reguły podstawiania oraz ścieżkę HARD-STOP w przypadku błędu CLI.
+Read `references/scaffold-merge.md` now. It carries the full mechanic for the three cwd strategies, the conflict matrix, the substitution rules, and the CLI-failure HARD-STOP path.
 
-Sekwencja:
+Sequence:
 
-1. Rozwiąż `cmd_template` z wybranej karty. Dla `starter_id: custom` rozwiąż go zgodnie z `scaffold-merge.md` § Custom starter — obejmuje to pokazanie dokładnego polecenia i uzyskanie wyraźnej akceptacji, zanim cokolwiek zostanie uruchomione. Podstaw `{name}` i `{pm}` zgodnie ze strategią w zakresie (zobacz `scaffold-merge.md` § Substitution rules). Awaryjna wartość `{pm}` to `toolchain.package_manager` karty, jeśli przekazanie pomija to pole.
-2. Wybierz działanie na podstawie `cwd_strategy` (rozwiązanego w Kroku 1 z `bootstrapper-config.yaml`, domyślnie `subdir-then-move`):
-   - **`subdir-then-move`** — uruchom rozwiązane polecenie z `{name}=.bootstrap-scaffold`. Po kodzie wyjścia 0 zastosuj macierz konfliktów, przenosząc pliki wyżej do cwd, a następnie usuń `.bootstrap-scaffold/`.
-   - **`native-cwd`** — uruchom rozwiązane polecenie z `{name}=.` bezpośrednio w cwd. Bez kroku scalania. Przed uruchomieniem: wyświetl pliki, których CLI zaraz dotknie, i przedstaw je w rozmowie przed wykonaniem.
-   - **`git-clone`** — uruchom rozwiązane polecenie z `{name}=.bootstrap-scaffold`. Po kodzie wyjścia 0 usuń `.bootstrap-scaffold/.git/` przed zastosowaniem macierzy konfliktów i przeniesieniem plików wyżej. Następnie usuń `.bootstrap-scaffold/`.
-3. Przechwyć stdout, stderr i kod wyjścia do rekordu weryfikacji w pamięci niezależnie od wyniku.
-4. **Błąd CLI to HARD-STOP.** Jeśli kod wyjścia jest różny od zera, uruchom ścieżkę obsługi błędu CLI w `scaffold-merge.md` § CLI failure handling: pozostaw `.bootstrap-scaffold/` na miejscu, nie stosuj macierzy konfliktów, zapisz częściowy `verification.md` z `phase_3_status: failed`, ustaw schowek na `/10x-bootstrapper`, wyświetl podsumowanie błędu i ZATRZYMAJ SIĘ. Nie przechodź do Kroku 3.
-5. Przy kodzie wyjścia 0 wyświetl jedną linię podsumowania zgodnie z formatem w `scaffold-merge.md` § Surfacing the result. Umieść dziennik przeniesień plik po pliku w rekordzie weryfikacji w pamięci. Przejdź do Kroku 3.
+1. Resolve the `cmd_template` from the chosen card. For `starter_id: custom`, resolve it instead per `scaffold-merge.md` § Custom starter — this includes showing the exact command and getting explicit approval before anything runs. Substitute `{name}` and `{pm}` per the strategy in scope (see `scaffold-merge.md` § Substitution rules). The `{pm}` fallback is the card's `toolchain.package_manager` if the hand-off omits the field.
+2. Dispatch on `cwd_strategy` (resolved at Step 1 from `bootstrapper-config.yaml`, defaulting to `subdir-then-move`):
+   - **`subdir-then-move`** — run the resolved command with `{name}=.bootstrap-scaffold`. On exit code 0, apply the conflict matrix moving files up into cwd, then delete `.bootstrap-scaffold/`.
+   - **`native-cwd`** — run the resolved command with `{name}=.` directly in cwd. No merge step. Pre-flight: list the files the CLI is about to touch, surface them in conversation before execution.
+   - **`git-clone`** — run the resolved command with `{name}=.bootstrap-scaffold`. On exit code 0, delete `.bootstrap-scaffold/.git/` before applying the conflict matrix and moving files up. Then delete `.bootstrap-scaffold/`.
+3. Capture stdout, stderr, and the exit code into the in-memory verification record regardless of outcome.
+4. **CLI failure is HARD-STOP.** If the exit code is non-zero, run the CLI failure handling path in `scaffold-merge.md` § CLI failure handling: leave `.bootstrap-scaffold/` in place, do not apply the conflict matrix, write a partial `verification.md` with `phase_3_status: failed`, set the clipboard to `/10x-bootstrapper`, print the failure summary, and STOP. Do not advance to Step 3.
+5. On exit code 0, print one summary line per the format in `scaffold-merge.md` § Surfacing the result. Stage the file-by-file move log into the in-memory verification record. Proceed to Step 3.
 
-Ochrona zapełnionego cwd z Kroku 0 (`refusal-protocol.md` § (d)) została już uruchomiona przed tym krokiem. Macierz konfliktów jest zabezpieczeniem: istniejące pliki stają się odpowiednikami `.scaffold`, `context/` jest zawsze zachowywany, a `.gitignore` jest scalany przez dopisywanie.
+The populated-cwd guard from Step 0 (`refusal-protocol.md` § (d)) already ran before this step. The conflict matrix is the safety net: existing files become `.scaffold` siblings, `context/` is always preserved, `.gitignore` is append-merged.
 
-Podczas rozmowy z użytkownikiem tłumacz nazwy strategii na prosty język („utwórz szkielet w katalogu tymczasowym, a następnie przenieś pliki wyżej”, „utwórz szkielet bezpośrednio w bieżącym katalogu”, „sklonuj repozytorium startera bez zachowywania jego historii git”) zamiast powtarzać dosłownie wewnętrzne etykiety.
+When speaking to the user, translate strategy names to plain language ("scaffold into a temp directory then move files up", "scaffold directly into the current directory", "clone the starter repo without keeping its git history") rather than echoing the internal labels verbatim.
 
-### Krok 3 — Weryfikacja po utworzeniu szkieletu
+### Step 3 — Post-scaffold verification
 
-Przeczytaj teraz `references/post-scaffold-verification.md`. Ten etap przekazuje wykonanie do polecenia audytu rozwiązanego w Kroku 1 (`audit_commands[<hints.language_family>]` z `bootstrapper-config.yaml`) i przypisuje poziomy istotności ustaleniom.
+Read `references/post-scaffold-verification.md` now. The slot dispatches to the audit command resolved at Step 1 (`audit_commands[<hints.language_family>]` from `bootstrapper-config.yaml`) and severity-tiers the findings.
 
-Sekwencja:
+Sequence:
 
-1. Jeśli rozwiązane polecenie audytu ma wartość `null`, pomiń audyt i umieść w rekordzie weryfikacji ustrukturyzowaną notatkę „no built-in audit tool for <language_family>”. Wyświetl linię pominięcia zgodnie z formatem Output referencji. Przejdź do Kroku 4.
-2. W przeciwnym razie uruchom rozwiązane polecenie z cwd (lub z odpowiedniego katalogu instalacji zależności, jeśli szkielet tak ustrukturyzował projekt). Przechwyć stdout, stderr i kod wyjścia. Kod wyjścia narzędzia audytu ma charakter wyłącznie informacyjny — bootstrapper NIE zatrzymuje się przy niezerowym kodzie wyjścia audytu.
-3. Przeanalizuj dane wyjściowe zgodnie z blokiem wywołania dla danego ekosystemu w referencji. Podziel ustalenia na CRITICAL / HIGH / MODERATE / LOW.
-4. Jeśli narzędzie obsługuje rozróżnienie bezpośrednie vs przechodnie, oblicz ten podział.
-5. Wyświetl w rozmowie jedną linię podsumowania zgodnie z formatem Output referencji. Liczby CRITICAL i HIGH pojawiają się inline; MODERATE i LOW są tylko w dzienniku.
-6. Umieść pełny podział (surowe dane wyjściowe, przeanalizowane liczby, szczegóły dla każdego ustalenia, podział bezpośrednie/przechodnie) w rekordzie weryfikacji w pamięci.
+1. If the resolved audit command is `null`, skip the audit and stage a structured "no built-in audit tool for <language_family>" note in the verification record. Print the skip line per the reference's Output format. Proceed to Step 4.
+2. Otherwise, run the resolved command from cwd (or the appropriate dependency-install directory if the scaffold structured the project that way). Capture stdout, stderr, and exit code. The audit tool's exit code is informational only — bootstrapper does NOT halt on a non-zero audit exit.
+3. Parse the output per the reference's per-ecosystem invocation block. Tier findings into CRITICAL / HIGH / MODERATE / LOW.
+4. If the tool supports a direct-vs-transitive distinction, compute that breakdown.
+5. Print one summary line in conversation per the reference's Output format. CRITICAL and HIGH counts surface inline; MODERATE and LOW are log-only.
+6. Stage the full breakdown (raw output, parsed counts, per-finding details, direct/transitive split) into the in-memory verification record.
 
-Niedostępne narzędzie, awaria sieci lub błąd analizy: WARN-AND-CONTINUE zgodnie z blokiem Failure mode referencji. Obecne ustalenia CRITICAL: WARN-AND-CONTINUE — bootstrapper informuje, użytkownik decyduje.
+Tool unavailable, network failure, or parsing failure: WARN-AND-CONTINUE per the reference's Failure mode block. CRITICAL findings present: WARN-AND-CONTINUE — bootstrapper informs, the user decides.
 
-### Krok 4 — Zapisz verification.md i zakończ
+### Step 4 — Write verification.md and exit
 
-Przeczytaj teraz `references/verification-log-schema.md`. Ten krok zapisuje ślad audytowy uruchomienia na dysku i wyświetla końcowe podsumowanie.
+Read `references/verification-log-schema.md` now. This step writes the run's audit trail to disk and prints the closing summary.
 
-Sekwencja:
+Sequence:
 
-1. Upewnij się, że istnieje `context/changes/bootstrap-verification/`. Utwórz katalog, jeśli go brakuje (bez `change.md` — folder zawiera wyłącznie dziennik).
-2. Jeśli `context/changes/bootstrap-verification/verification.md` już istnieje, uruchom ochronę WARN-AND-CONFIRM z `references/refusal-protocol.md` § (e). Przy „Overwrite” kontynuuj. Przy „Save as verification-v2.md” zwiększ numer do następnego dostępnego miejsca `verification-vN.md`. Przy „Abort” zatrzymaj się bez zapisywania.
-3. Utwórz treść pliku zgodnie z `references/verification-log-schema.md`: frontmatter (z `phase_3_status: ok` dla zwykłych uruchomień, `failed` dla przypadku częściowego dziennika HARD-STOP), następnie `## Hand-off`, `## Pre-scaffold verification`, `## Scaffold log`, `## Post-scaffold audit`, `## Hints recorded but not acted on`, `## Next steps`. Sekcja `Hints recorded but not acted on` pobiera każdą wskazówkę z flag `handoff-consumer.md` przekazania jako „surfaces but does not act on in v1”.
-4. Zapisz plik. Jeśli zapis się nie powiedzie (błąd systemu plików, odmowa uprawnień), wróć do wyświetlenia pełnej treści na czacie zgodnie z blokiem failure-mode schematu.
-5. Wyświetl końcowe podsumowanie w rozmowie:
+1. Ensure `context/changes/bootstrap-verification/` exists. Create the directory if absent (no `change.md` — the folder hosts the log only).
+2. If `context/changes/bootstrap-verification/verification.md` already exists, run the WARN-AND-CONFIRM guard from `references/refusal-protocol.md` § (e). On "Overwrite", proceed. On "Save as verification-v2.md", increment to the next available `verification-vN.md` slot. On "Abort", stop without writing.
+3. Compose the file body per `references/verification-log-schema.md`: frontmatter (with `phase_3_status: ok` for normal runs, `failed` for the HARD-STOP partial-log case), then `## Hand-off`, `## Pre-scaffold verification`, `## Scaffold log`, `## Post-scaffold audit`, `## Hints recorded but not acted on`, `## Next steps`. The `Hints recorded but not acted on` section pulls every hint from the hand-off `handoff-consumer.md` flags as "surfaces but does not act on in v1".
+4. Write the file. If the write fails (filesystem error, permission denied), fall back to printing the full body in chat per the schema's failure-mode block.
+5. Print the closing summary in conversation:
 
    ```
    Bootstrapped <starter_id> into the current directory. Verification log: context/changes/bootstrap-verification/verification.md.
@@ -179,48 +180,48 @@ Sekwencja:
    Next: a future skill will set up agent context (the project's AI configuration file (AGENTS.md), AGENTS.md). For now, your project is scaffolded and verified — happy hacking.
    ```
 
-6. Zatrzymaj się. Nie ustawiaj schowka do ponowienia przy pomyślnym uruchomieniu; łańcuch jest kompletny dla v1.
+6. Stop. Do not set the clipboard for retry on a successful run; the chain is complete for v1.
 
-Dla przypadku częściowego dziennika HARD-STOP (błąd CLI w Kroku 2), Krok 4 nadal jest wykonywany, ale ze skróconym kształtem treści w schemacie (sekcja `Audit not run`, `phase_3_status: failed`). Schowek jest ustawiany na `/10x-bootstrapper` w celu ponowienia przez ścieżkę błędu Kroku 2, a nie przez ten krok.
+For the HARD-STOP partial-log case (Step 2 CLI failure), Step 4 still runs but with the truncated body shape in the schema (`Audit not run` section, `phase_3_status: failed`). The clipboard is set to `/10x-bootstrapper` for retry by Step 2's failure path, not by this step.
 
-## Wynik
+## Output
 
-Co umiejętność wytwarza zewnętrznie:
+What the skill produces externally:
 
-- **Pliki projektu ze szkieletem w cwd** — zapisane przez CLI startera, z odpowiednikami `.scaffold` tam, gdzie polityka konfliktów wykryła kolizję. `context/` w cwd jest zachowywany dosłownie.
-- **`context/changes/bootstrap-verification/verification.md`** — ślad audytowy uruchomienia. Schemat w `references/verification-log-schema.md`. Jeden plik na uruchomienie; ponowne uruchomienia nadpisują go (z ochroną WARN-AND-CONFIRM).
-- **Podsumowania rozmowy na każdym kroku** — echo potwierdzenia lub poprawienia z Kroku 0, podsumowanie aktualności z Kroku 1, podsumowanie tworzenia szkieletu z Kroku 2 (z notatkami o odpowiednikach `.scaffold` i obsłudze `.gitignore`), podsumowanie audytu z Kroku 3, końcowe podsumowanie z Kroku 4 ze wskazaniem kolejnych kroków.
-- **Wskaźnik w schowku wyłącznie na ścieżkach błędów** — `/10x-tech-stack-selector` dla odmów z powodu braku przekazania i rozbieżności rejestru, `/10x-bootstrapper` dla ponowienia HARD-STOP błędu CLI z Kroku 2. Przy pomyślnym uruchomieniu schowek nie jest ustawiany.
+- **Scaffolded project files in cwd** — written by the starter's CLI, with `.scaffold` siblings where the conflict policy detected a clash. `context/` in cwd is preserved verbatim.
+- **`context/changes/bootstrap-verification/verification.md`** — the run's audit trail. Schema in `references/verification-log-schema.md`. One file per run; re-runs overwrite (with the WARN-AND-CONFIRM guard).
+- **Conversation summaries at each step** — Step 0 confirm-or-correct echo, Step 1 recency summary, Step 2 scaffold summary (with `.scaffold`-sibling and `.gitignore`-handling notes), Step 3 audit summary, Step 4 closing summary with the next-steps pointer.
+- **Clipboard pointer on failure paths only** — `/10x-tech-stack-selector` for the missing-handoff and registry-drift refusals, `/10x-bootstrapper` for the Step 2 CLI-failure HARD-STOP retry. No clipboard set on a successful run.
 
-Czego umiejętność NIE wytwarza w v1:
+What the skill does NOT produce in v1:
 
-- **`AGENTS.md` / `the project's AI configuration file (AGENTS.md)`** — odroczone do przyszłej umiejętności M1L4 („Memory Architecture”).
-- **Pliki workflow CI** (`.github/workflows/ci.yml` itd.) — odroczone do tej samej przyszłej umiejętności.
-- **`git init`** ani żadna historia git — bootstrapper zakłada, że użytkownik zarządza własnym repozytorium. Strategia `git-clone` jawnie usuwa sklonowane `.git/` przed przeniesieniem wyżej, aby historia upstreamowego startera nie wyciekła.
-- **Auto-fix / auto-patch dla ustaleń audytu** — bootstrapper informuje; użytkownik decyduje.
+- **`AGENTS.md` / `the project's AI configuration file (AGENTS.md)`** — deferred to the future M1L4 ("Memory Architecture") skill.
+- **CI workflow files** (`.github/workflows/ci.yml`, etc.) — deferred to the same future skill.
+- **`git init`** or any git history — bootstrapper assumes the user manages their own repo. The `git-clone` strategy explicitly deletes the cloned `.git/` before move-up so the upstream starter's history does not leak.
+- **Auto-fix / auto-patch on audit findings** — bootstrapper informs; the user decides.
 
-## Referencje
+## References
 
-- `references/handoff-consumer.md` — które klucze frontmatter przekazania bootstrapper wykorzystuje vs przedstawia vs ignoruje.
-- `references/refusal-protocol.md` — warunki odmowy, teksty i ciągi schowka.
-- `references/bootstrapper-config.yaml` — nadpisania `cwd_strategy` dla poszczególnych starterów + mapa `language_family → audit_command`.
-- `references/pre-scaffold-verification.md` — lekkie sprawdzenie aktualności.
-- `references/scaffold-merge.md` — mechanizm `.bootstrap-scaffold/`, trzy strategie cwd, macierz konfliktów.
-- `references/post-scaffold-verification.md` — przekazywanie audytu według języka + przypisywanie poziomów istotności.
-- `references/verification-log-schema.md` — kształt `context/changes/bootstrap-verification/verification.md`.
+- `references/handoff-consumer.md` — which hand-off frontmatter keys bootstrapper consumes vs surfaces vs ignores.
+- `references/refusal-protocol.md` — refusal conditions, copy, and clipboard strings.
+- `references/bootstrapper-config.yaml` — per-starter `cwd_strategy` overrides + `language_family → audit_command` map.
+- `references/pre-scaffold-verification.md` — light recency check.
+- `references/scaffold-merge.md` — `.bootstrap-scaffold/` mechanic, three cwd strategies, conflict matrix.
+- `references/post-scaffold-verification.md` — per-language audit dispatch + severity tiering.
+- `references/verification-log-schema.md` — shape of `context/changes/bootstrap-verification/verification.md`.
 
-## Krytyczne zabezpieczenia
+## Critical guardrails
 
-1. **Przekazanie jest warunkiem wstępnym, a nie rozwiązaniem awaryjnym.** Bez wbudowanego mini-przekazania, bez odczytywania historii rozmowy dla zastępczych pól. Plik na dysku jest kontraktem.
+1. **Hand-off is a precondition, not a fallback.** No inline mini-handoff, no reading conversation history for substitute fields. The file on disk is the contract.
 
-2. **Bootstrapper konsumuje rejestr; nie jest jego właścicielem.** Kanoniczny rejestr starterów znajduje się w `/10x-tech-stack-selector`. Rozbieżność między `starter_id` wskazywanymi przez bootstrapper a rejestrem jest błędem CI (`scripts/validate-starter-registry-sync.mjs`). `custom` jest zarezerwowane i nigdy nie występuje w rejestrze.
+2. **Bootstrapper consumes the registry; it does not own it.** The canonical starter registry lives in `/10x-tech-stack-selector`. Drift between bootstrapper-referenced `starter_id`s and the registry is a CI failure (`scripts/validate-starter-registry-sync.mjs`). `custom` is reserved and never appears in the registry.
 
-3. **`context/` jest zawsze zachowywany.** Polityka konfliktów jest restrykcyjna: nic pod `context/` w cwd nigdy nie jest nadpisywane przez szkielet. Pełną macierz konfliktów znajdziesz w `references/scaffold-merge.md` (Faza 3).
+3. **`context/` is always preserved.** The conflict policy is strict: anything under `context/` in cwd is never overwritten by the scaffold. See `references/scaffold-merge.md` for the full conflict matrix (Phase 3).
 
-4. **Błąd CLI to HARD-STOP.** Niezerowy kod wyjścia w Kroku 2 zatrzymuje umiejętność, pozostawia `.bootstrap-scaffold/` na miejscu do inspekcji i zapisuje częściowy dziennik weryfikacji. Wszystkie pozostałe fazy używają WARN-AND-CONTINUE — wyniki weryfikacji są informacyjne, a nie blokujące.
+4. **CLI failure is HARD-STOP.** Non-zero exit code at Step 2 halts the skill, leaves `.bootstrap-scaffold/` in place for inspection, and writes a partial verification log. All other phases use WARN-AND-CONTINUE — verification findings are educational, not gating.
 
-5. **v1 nie generuje `AGENTS.md` / `the project's AI configuration file (AGENTS.md)`.** Ta praca przechodzi do przyszłej umiejętności M1L4 („Memory Architecture”). v1 przedstawia wartości wskazówek, takie jak `bootstrapper_confidence: best-effort` i `quality_override: true`, w podsumowaniu rozmowy, ale nie podejmuje żadnych działań kompensacyjnych.
+5. **v1 does not generate `AGENTS.md` / `the project's AI configuration file (AGENTS.md)`.** That work moves to a future M1L4 skill ("Memory Architecture"). v1 surfaces hint values like `bootstrapper_confidence: best-effort` and `quality_override: true` in the conversation summary but takes no compensating action.
 
-6. **Wewnętrzne etykiety umiejętności pozostają wewnętrzne.** Podczas rozmowy z użytkownikiem nigdy nie odwołuj się do numerów Kroków (`Step 0`, `Step 2`), nazw strategii dosłownie (`subdir-then-move`, `native-cwd`, `git-clone`) bez kontekstu ani wewnętrznych ścieżek pól (`hints.deployment_target`). Tłumacz na prosty język: „etap tworzenia szkieletu”, „twój cel wdrożeniowy”, „jak CLI tworzy szkielet w bieżącym katalogu”, „przez sklonowanie repozytorium startera”.
+6. **Skill-internal labels stay internal.** When speaking to the user, never reference Step numbers (`Step 0`, `Step 2`), strategy names verbatim (`subdir-then-move`, `native-cwd`, `git-clone`) without context, or internal field paths (`hints.deployment_target`). Translate to plain language: "the scaffold step", "your deployment target", "how the CLI scaffolds in your current directory", "by cloning a starter repo".
 
-7. **Polecenie niestandardowego startera nigdy nie jest uruchamiane bez uprzedniego pokazania.** Dla `starter_id: custom` polecenie tworzenia szkieletu pochodzi z dokumentacji frameworka, a nie ze zweryfikowanej karty — zawsze je wyświetl i czekaj na wyraźną akceptację. Jeśli nie można zidentyfikować oficjalnego generatora, przejdź do ścieżki ręcznego tworzenia szkieletu zamiast improwizować.
+7. **A custom starter's command is never run unseen.** For `starter_id: custom`, the scaffold command comes from the framework's documentation, not from a vetted card — always print it and wait for explicit approval. If no official generator can be identified, fall back to the manual scaffold path instead of improvising one.
