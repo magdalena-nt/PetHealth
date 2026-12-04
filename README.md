@@ -138,7 +138,7 @@ Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_
 
 ## Deployment
 
-The intended production release path is Cloudflare Workers Builds after a protected PR updates `master`; the Builds connection is not yet enabled and requires final owner approval. GitHub Actions is disabled and is not used for deployment or checks. The production Worker is `pethealth` (`https://pethealth.parchawka.workers.dev`); preview is the separately named `pethealth-preview` Worker (`https://pethealth-preview.parchawka.workers.dev`). Both use the same hosted Supabase project and therefore share users and data.
+The production release path is Cloudflare Workers Builds after a protected PR updates `master`; the Builds connection is active, and merging a PR can deploy to the public production Worker. GitHub Actions is disabled and is not used for deployment or checks. The production Worker is `pethealth` (`https://pethealth.parchawka.workers.dev`); preview is the separately named `pethealth-preview` Worker (`https://pethealth-preview.parchawka.workers.dev`). Both use the same hosted Supabase project and therefore share users and data.
 
 ### Owner setup and safeguards
 
@@ -148,7 +148,7 @@ The intended production release path is Cloudflare Workers Builds after a protec
 - Use exactly one hosted Supabase project for both Workers. In its dashboard, privately obtain the Project URL and anon/publishable key (never the service-role key, database password, or personal access token). Set the production Site URL and exact production/preview `/auth/confirm` allowlist entries, require email confirmation, and use `{{ .RedirectTo }}?token_hash={{ .TokenHash }}` in the signup template. Configure a verified SMTP sender domain, custom SMTP credentials, and appropriate rate limits; keep credentials private and record prior non-secret settings for recovery.
 - Install Node `22.14.0`, npm, Git, and Docker Desktop; start Docker and run `npm ci`, `npx wrangler --version`, and `npx supabase --version` locally. Authenticate Wrangler privately with `npx wrangler login` and verify the account with `npx wrangler whoami`. Local Wrangler authentication, Cloudflare Builds credentials, and runtime secrets are separate; use narrowly scoped credentials and never place tokens in the repository or chat.
 - Add the hosted Project URL and anon/publishable key as encrypted runtime secrets on each Worker. `APP_ORIGIN` is a server-only variable configured separately for each Worker in `wrangler.jsonc`; local `.env` and `.dev.vars` must use local credentials and the local origin. Verify `.env` and `.dev.vars` are ignored by Git.
-- Install the Cloudflare Workers & Pages GitHub App with access to this repository only. Configure production Builds for the repository root, `master`, Node `22.14.0`, `npm run build`, and `npx wrangler deploy`; disable Preview Builds. Obtain explicit approval before connecting Builds or merging the first controlled production PR: connecting may deploy the current branch immediately.
+- Install the Cloudflare Workers & Pages GitHub App with access to this repository only. Configure production Builds for the repository root, `master`, Node `22.14.0`, `npm run build`, and `npx wrangler deploy`; disable Preview Builds. Obtain explicit owner approval before merging a PR to `master`, since that triggers a production deploy.
 - The release path is feature branch → PR → protected `master` merge → Cloudflare production build/deploy. Run lint, `astro check`, and local smoke checks manually before merge. This plan adds no independent review or automatic lint/type-check/smoke gates; Cloudflare's build must succeed. Keep preview manual and deploy only reviewed, trusted code. Preview shares production users and data; use owned disposable accounts and no destructive tests.
 
 ### Manual verification and preview
@@ -211,7 +211,7 @@ The script creates accounts and must never target the shared hosted project or a
 
 ## Continuous deployment
 
-Cloudflare Workers Builds is the planned sole automatic deployment path once the owner approves and configures it: a trusted PR merge updates protected `master`, then Cloudflare builds and deploys the production Worker. Until that setup is complete, automatic production deployment is not enabled. GitHub Actions is disabled, no Actions workflows are included, and lint, type-check, and smoke tests are run manually before merge.
+Cloudflare Workers Builds is the sole automatic deployment path: a trusted PR merge updates protected `master`, then Cloudflare builds and deploys the production Worker. GitHub Actions is disabled, no Actions workflows are included, and lint, type-check, and smoke tests are run manually before merge.
 
 ## License
 
