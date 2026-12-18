@@ -111,11 +111,11 @@ No data migration is required. Future pet-data slices own any schema, local-cach
 
 #### Automated
 
-- [x] 1.1 The new foundation contract exists at `context/foundation/pet-data-access-offline-contract.md`. — 956b1c4
+- [x] 1.1 The new foundation contract exists at `context/foundation/pet-data-access-offline-contract.md`. — 71062b2
 
 #### Manual
 
-- [x] 1.2 Review confirms the per-pet owner boundary and invitee read-only permission are stated without granting access to unrelated pets. — 956b1c4
-- [x] 1.3 Review confirms offline access is limited to cached reads for the already-authenticated account, with no offline sign-in, account switching, or mutations. — 956b1c4
-- [x] 1.4 Review confirms signout/account-switch cache cleanup and the reconnect-time revocation limitation are explicit and consistent with the accepted decisions. — 956b1c4
-- [x] 1.5 Cross-check confirms the document aligns with the PRD and roadmap and specifies future acceptance scenarios without claiming current app behavior or adding implementation scope. — 956b1c4
+- [x] 1.2 Review confirms the per-pet owner boundary and invitee read-only permission are stated without granting access to unrelated pets. — 71062b2
+- [x] 1.3 Review confirms offline access is limited to cached reads for the already-authenticated account, with no offline sign-in, account switching, or mutations. — 71062b2
+- [x] 1.4 Review confirms signout/account-switch cache cleanup and the reconnect-time revocation limitation are explicit and consistent with the accepted decisions. — 71062b2
+- [x] 1.5 Cross-check confirms the document aligns with the PRD and roadmap and specifies future acceptance scenarios without claiming current app behavior or adding implementation scope. — 71062b2
