@@ -2,8 +2,8 @@
   "package": "@przeprogramowani/10x-cli",
   "version": "1.35.1",
   "manifestVersion": 3,
-  "lastApplied": "2026-12-16T13:59:43.626Z",
-  "lessonId": "m2l2",
+  "lastApplied": "2026-12-18T11:06:14.949Z",
+  "lessonId": "m2l3",
   "course": "10xdevs4",
   "tool": "generic",
   "files": {
@@ -247,6 +247,16 @@
         "contentHashes": {
           "SKILL.md": "45bac7f0c733fd3a37dc32463fea5ad3e60140234b7347a0fb6e6c9c627164d2"
         }
+      },
+      "10x-impl-review": {
+        "files": [
+          "SKILL.md",
+          "references/progress-format.md"
+        ],
+        "contentHashes": {
+          "SKILL.md": "6bae8fcb95ef44cf3b652be33d9ce7200f59b0aee3dde5ee68576d8adc0bcf27",
+          "references/progress-format.md": "01259753af620e2bfcaa04fb34d732d2efcb6fc172f8cf062f24870fe2248642"
+        }
       }
     },
     "prompts": [
@@ -267,8 +277,8 @@
     "configHashes": {}
   },
   "lessons": {
-    "m2l2": {
-      "appliedAt": "2026-12-16T13:59:43.626Z",
+    "m2l3": {
+      "appliedAt": "2026-12-18T11:06:14.949Z",
       "skills": {
         "10x-idea-check": {
           "files": [
@@ -409,6 +419,12 @@
           "files": [
             "SKILL.md"
           ]
+        },
+        "10x-impl-review": {
+          "files": [
+            "SKILL.md",
+            "references/progress-format.md"
+          ]
         }
       },
       "prompts": [
@@ -433,10 +449,10 @@
     "path": "AGENTS.md",
     "begin": "<!-- BEGIN @przeprogramowani/10x-cli -->",
     "end": "<!-- END @przeprogramowani/10x-cli -->",
-    "upstreamHash": "7f81548eb0beaec80d61a0a43b86031a00644294afb519d00abc502aece8cb29"
+    "upstreamHash": "591d54ba3ef1becceef9147e35f4a2fedeaf1e0a6bd6245642a9f77c1cec3fd3"
   },
   "toolkit": {
     "version": "v2.62.0",
-    "recordedAt": "2026-12-16T13:59:43.738Z"
+    "recordedAt": "2026-12-18T11:06:15.247Z"
   }
 }
