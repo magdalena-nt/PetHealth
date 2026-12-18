@@ -42,7 +42,7 @@ Here, "north star" means the smallest end-to-end user flow that proves the produ
 | ID   | Change ID                         | Outcome (user can …)                                           | Prerequisites | PRD refs                                      | Status   |
 | ---- | --------------------------------- | -------------------------------------------------------------- | ------------- | --------------------------------------------- | -------- |
 | F-01 | pet-data-access-offline-contract  | (foundation) establish minimal privacy and offline expectations | —             | Access Control; NFRs: privacy, offline         | done |
-| S-01 | complete-account-access           | register and sign in to a protected home                       | —             | US-01, FR-001                                 | planning |
+| S-01 | complete-account-access           | register and sign in to a protected home                       | —             | US-01, FR-001                                 | done |
 | S-02 | manage-dog-profile                | manage a private dog profile in an installable, offline-capable PWA | F-01, S-01 | US-02, FR-002, NFRs: PWA installability, privacy, offline data/sync | proposed |
 | S-03 | record-vaccination-reminder       | record a vaccination and see its upcoming reminder              | F-01, S-02   | US-03, FR-003, FR-004, Business Logic         | proposed |
 | S-04 | share-dog-access                  | invite another user to a selected dog                           | F-01, S-01, S-02 | FR-005, Access Control                    | blocked  |
@@ -94,7 +94,7 @@ What's already in place in the codebase as of `2026-12-16` (auto-researched + us
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** The auth scaffold exists, but the deployment plan identifies signup confirmation as incomplete; verify the complete registration path before pet data depends on it.
-- **Status:** planning
+- **Status:** done
 
 ### S-02: Manage a dog profile
 
@@ -163,3 +163,4 @@ What's already in place in the codebase as of `2026-12-16` (auto-researched + us
 ## Done
 
 - **F-01: (foundation) establish minimal privacy and offline expectations** — Archived 2026-12-18 → `context/archive/2026-12-17-pet-data-access-offline-contract/`. Lesson: —.
+- **S-01: User can register by email, sign in, and reach a protected home.** — Archived 2026-12-18 → `context/archive/2026-12-18-complete-account-access/`. Lesson: —.
