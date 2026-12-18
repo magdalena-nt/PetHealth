@@ -4,7 +4,7 @@ title: Define private offline pet-data expectations
 status: archived
 created: 2026-12-17
 updated: 2026-12-18
-archived_at: 2026-12-18T10:38:58Z
+archived_at: 2026-12-18T10:55:02Z
 ---
 
 ## Notes
