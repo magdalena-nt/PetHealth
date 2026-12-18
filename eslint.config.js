@@ -77,6 +77,13 @@ const scriptsConfig = defineConfig({
   rules: { "no-console": "off" },
 });
 
+const planningScriptsConfig = defineConfig({
+  files: [".junie/skills/10x-plan/scripts/metadata-guard{,.test}.mjs"],
+  extends: [tseslint.configs.disableTypeChecked],
+  languageOptions: { globals: { Buffer: true, console: true, process: true, TextDecoder: true, URL: true } },
+  rules: { "no-console": "off", "prettier/prettier": "off" },
+});
+
 export default defineConfig(
   includeIgnoreFile(gitignorePath),
   baseConfig,
@@ -86,4 +93,5 @@ export default defineConfig(
   astroConfig,
   scriptsConfig,
   eslintPluginPrettier,
+  planningScriptsConfig,
 );

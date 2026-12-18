@@ -193,7 +193,7 @@ If a production build is wrong, stop pushes and disable/disconnect production Bu
 
 ## Smoke test
 
-`scripts/smoke.mjs` is a dependency-free Node script that walks the auth flow (sign-up, sign-in, protected page, sign-out) over HTTP. Run it only against the local dev server with the local Supabase stack and email confirmation disabled:
+`scripts/smoke.mjs` is a dependency-free Node script. Its default mode walks the auth flow (sign-up, sign-in, protected page, sign-out) against Astro's local dev server and local Supabase with email confirmation disabled:
 
 ```powershell
 # Terminal 1
@@ -205,7 +205,22 @@ $env:BASE_URL = 'http://127.0.0.1:4321'
 npm run smoke
 ```
 
-The script creates accounts and must never target the shared hosted project or a public Worker. Use the local inbox and separate confirmation scenarios for testing verified-email signup.
+The default mode creates accounts and must never target the shared hosted project or a public Worker. Use the local inbox and separate confirmation scenarios for testing verified-email signup.
+
+To check the Cloudflare Worker's cross-origin confirmation rejection headers, build the app and start Wrangler locally in Terminal 1, then run the header-only mode in Terminal 2. This sends one rejected request and does not create an account:
+
+```powershell
+# Terminal 1
+npm run build
+npx wrangler dev --local --ip 127.0.0.1 --port 8787
+
+# Terminal 2
+$env:BASE_URL = 'http://127.0.0.1:8787'
+$env:SMOKE_WORKER_HEADERS_ONLY = '1'
+npm run smoke
+```
+
+Keep Wrangler in local mode; never run this check against a hosted or public Worker.
 
 > **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It is **not** a substitute for a real test suite. Once you build your own product on top of this starter, add proper tests (unit, integration, end-to-end) suited to your application.
 
