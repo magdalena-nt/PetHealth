@@ -7,6 +7,8 @@ See @README.md for the project overview and technology stack.
 - Never write to `context/archive/` — archived changes are immutable. If a resolved target path starts with `context/archive/`, abort and open a new change.
 - Never overwrite `context/` contents — this directory is the source of truth for the bootstrap chain (PRD, tech stack, plans, frames).
 - Environment secrets (`SUPABASE_URL`, `SUPABASE_KEY`) are server-only via Astro's `astro:env` schema; never expose them to the client.
+- Never enter plan mode by yourself, only when the user explicitly asks for it.
+- Do not use jbcontext in the project.
 
 ## Project structure
 
