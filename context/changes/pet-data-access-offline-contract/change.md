@@ -1,10 +1,10 @@
 ---
 change_id: pet-data-access-offline-contract
 title: Define private offline pet-data expectations
-status: archived
+status: implemented
 created: 2026-12-17
 updated: 2026-12-18
-archived_at: 2026-12-18T10:38:58Z
+archived_at: null
 ---
 
 ## Notes
