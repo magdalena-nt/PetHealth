@@ -130,17 +130,17 @@ No schema or user-data migration is required. Do not change hosted Supabase conf
 
 #### Automated
 
-- [ ] 1.1 `npm run smoke` passes against local Supabase with email confirmation disabled, including signup, successful sign-in to `/dashboard`, authenticated dashboard access, sign-out, and post-sign-out access denial.
-- [ ] 1.2 `npm run lint`, `npx astro check`, and `npm run build` pass on the changed worktree.
+- [x] 1.1 `npm run smoke` passes against local Supabase with email confirmation disabled, including signup, successful sign-in to `/dashboard`, authenticated dashboard access, sign-out, and post-sign-out access denial.
+- [x] 1.2 `npm run lint`, `npx astro check`, and `npm run build` pass on the changed worktree.
 
 #### Manual
 
-- [ ] 1.3 A valid local email/password sign-in visibly lands on `/dashboard`, and a direct anonymous request to `/dashboard` redirects to `/auth/signin`.
+- [x] 1.3 A valid local email/password sign-in visibly lands on `/dashboard`, and a direct anonymous request to `/dashboard` redirects to `/auth/signin`.
 
 ### Phase 2: Verify the Account Lifecycle and Confirmation Safeguards
 
 #### Manual
 
-- [ ] 2.1 With local email confirmation enabled, signup sends a message to the local inbox; opening its link displays the confirmation page without consuming the token, and explicitly submitting the confirmation establishes the session and reaches `/dashboard`.
-- [ ] 2.2 Malformed, expired, and already-used confirmation tokens produce a safe recoverable result; a cross-origin confirmation POST is rejected, and confirmation responses retain the no-store and no-referrer protections.
-- [ ] 2.3 After sign-out, `/dashboard` redirects to `/auth/signin`; restore the local confirmation-disabled smoke-test setting afterward and do not change hosted Supabase settings or create hosted test users.
+- [x] 2.1 With local email confirmation enabled, signup sends a message to the local inbox; opening its link displays the confirmation page without consuming the token, and explicitly submitting the confirmation establishes the session and reaches `/dashboard`.
+- [x] 2.2 Malformed, expired, and already-used confirmation tokens produce a safe recoverable result; a cross-origin confirmation POST is rejected, and confirmation responses retain the no-store and no-referrer protections.
+- [x] 2.3 After sign-out, `/dashboard` redirects to `/auth/signin`; restore the local confirmation-disabled smoke-test setting afterward and do not change hosted Supabase settings or create hosted test users.
