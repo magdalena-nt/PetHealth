@@ -12,7 +12,7 @@ const securityHeaders = {
 export const POST: APIRoute = async (context) => {
   const appOrigin = getAppOrigin();
   if (!appOrigin) {
-    return new Response("Email confirmation is unavailable.", {
+    return new Response("Potwierdzenie adresu e-mail jest niedostępne.", {
       status: 503,
       headers: securityHeaders,
     });
@@ -26,7 +26,7 @@ export const POST: APIRoute = async (context) => {
   };
 
   if (context.request.headers.get("origin") !== appOrigin.origin) {
-    return new Response("Cross-origin confirmation requests are not allowed.", {
+    return new Response("Potwierdzenie musi zostać wysłane ze strony Pet Health.", {
       status: 403,
       headers: securityHeaders,
     });
@@ -34,7 +34,7 @@ export const POST: APIRoute = async (context) => {
 
   const contentType = context.request.headers.get("content-type")?.toLowerCase() ?? "";
   if (!contentType.startsWith("application/x-www-form-urlencoded")) {
-    return new Response("Invalid confirmation submission.", {
+    return new Response("Nieprawidłowe żądanie potwierdzenia.", {
       status: 400,
       headers: securityHeaders,
     });
@@ -44,7 +44,7 @@ export const POST: APIRoute = async (context) => {
   try {
     tokenHash = (await context.request.formData()).get("token_hash");
   } catch {
-    return new Response("Invalid confirmation submission.", {
+    return new Response("Nieprawidłowe żądanie potwierdzenia.", {
       status: 400,
       headers: securityHeaders,
     });

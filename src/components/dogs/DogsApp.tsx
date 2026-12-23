@@ -1,0 +1,213 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { RefreshCw } from "lucide-react";
+import { ServerError } from "@/components/auth/ServerError";
+import { DogForm } from "@/components/dogs/DogForm";
+import { DogList, type ListFocus } from "@/components/dogs/DogList";
+import { type DogsState, DogSync } from "@/components/dogs/dog-sync";
+import { InstallCard } from "@/components/dogs/InstallCard";
+import { OfflineBar } from "@/components/dogs/OfflineBar";
+import { PendingLabel } from "@/components/dogs/PendingLabel";
+import { RemoveDogDialog } from "@/components/dogs/RemoveDogDialog";
+import { Button } from "@/components/ui/button";
+import type { Dog } from "@/lib/dogs";
+
+interface Props {
+  /** The account the server confirmed when it rendered the page. The page stored for opening offline has none. */
+  accountId?: string;
+}
+
+type View = { name: "list"; focus: ListFocus } | { name: "form"; dog: Dog | null };
+
+// Explains the disabled controls to screen readers.
+const CONNECTION_ID = "connection-state";
+
+function headingFor(view: View): string {
+  if (view.name === "list") return "Twoje psy";
+  return view.dog ? "Edytuj profil psa" : "Dodaj psa";
+}
+
+export default function DogsApp({ accountId }: Props) {
+  const [sync] = useState(() => new DogSync(accountId));
+  const state = useSyncExternalStore(sync.subscribe, sync.getState, sync.getServerState);
+  useEffect(() => sync.start(), [sync]);
+
+  return (
+    <div hidden={state.isConcealed}>
+      {/* The key drops an open form or dialog, with everything typed in it, when the account's data is cleared. */}
+      <DogsScreen key={state.generation} sync={sync} state={state} hasConfirmedAccount={accountId !== undefined} />
+    </div>
+  );
+}
+
+interface ScreenProps {
+  sync: DogSync;
+  state: DogsState;
+  hasConfirmedAccount: boolean;
+}
+
+function DogsScreen({ sync, state, hasConfirmedAccount }: ScreenProps) {
+  const { content, generation, isRefreshing } = state;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [view, setView] = useState<View>({ name: "list", focus: null });
+  const [removing, setRemoving] = useState<Dog | null>(null);
+  const [notice, setNotice] = useState("");
+
+  const connection = content.status === "ready" ? content.connection : null;
+  const canChange = connection === "online";
+  const blockedBy = canChange ? undefined : CONNECTION_ID;
+
+  const [previousConnection, setPreviousConnection] = useState(connection);
+  if (connection !== previousConnection) {
+    setPreviousConnection(connection);
+    if (connection === "offline") setNotice("");
+    else if (previousConnection === "offline" && canChange) setNotice("Połączenie wróciło. Dane są aktualne.");
+  }
+
+  function store(dog: Dog): boolean {
+    return sync.change(generation, (dogs) => [...dogs.filter(({ id }) => id !== dog.id), dog]);
+  }
+
+  function forget(dog: Dog): boolean {
+    return sync.change(generation, (dogs) => dogs.filter(({ id }) => id !== dog.id));
+  }
+
+  function openForm(dog: Dog | null) {
+    setNotice("");
+    setView({ name: "form", dog });
+  }
+
+  function handleSaved(dog: Dog) {
+    if (!store(dog)) return;
+    setNotice(`Zapisano profil psa ${dog.name}.`);
+    setView({ name: "list", focus: { on: "edit", dogId: dog.id } });
+  }
+
+  function handleChangedElsewhere(dog: Dog) {
+    if (store(dog)) setView({ name: "form", dog });
+  }
+
+  function handleMissing(dog: Dog) {
+    if (!forget(dog)) return;
+    setNotice(`Profil psa ${dog.name} już nie istnieje. Lista jest aktualna.`);
+    setView({ name: "list", focus: { on: "add" } });
+  }
+
+  function handleCancel(dog: Dog | null) {
+    // A save that seemed to fail may still have reached the server.
+    sync.refresh();
+    setView({ name: "list", focus: dog ? { on: "edit", dogId: dog.id } : { on: "add" } });
+  }
+
+  function handleRemoved(dog: Dog) {
+    if (!forget(dog)) return;
+    setRemoving(null);
+    setNotice(`Usunięto profil psa ${dog.name}.`);
+    headingRef.current?.focus();
+  }
+
+  function handleSignedOut() {
+    // A late answer about a session that has already ended says nothing about the current one.
+    if (sync.isCurrent(generation)) sync.endSession();
+  }
+
+  function statusText(): string {
+    if (content.status === "loading") return "Wczytywanie…";
+    if (connection === "checking") return "Sprawdzamy, czy dane są aktualne…";
+    return notice;
+  }
+
+  return (
+    <>
+      <h1 ref={headingRef} tabIndex={-1} className="mb-4 text-3xl font-bold outline-none">
+        {headingFor(view)}
+      </h1>
+      <div id={CONNECTION_ID} role="status" className="mb-4 text-sm wrap-anywhere text-blue-100/80 empty:sr-only">
+        {statusText()}
+        {content.status === "ready" && connection === "offline" && (
+          <OfflineBar refreshedAt={content.refreshedAt} isRefreshing={isRefreshing} onRetry={sync.refresh} />
+        )}
+        {content.status === "failed" && !hasConfirmedAccount && (
+          // DogsShell.astro looks for this attribute.
+          <div data-nothing-saved className="rounded-2xl border border-white/10 bg-white/5 p-6 text-center">
+            <p className="text-base font-semibold text-white">Na tym urządzeniu nie ma zapisanych psów</p>
+            <p className="mt-1">
+              Sprawdź połączenie z internetem i spróbuj ponownie. Jeśli nie jesteś zalogowany(-a), zaloguj się, gdy
+              połączenie wróci.
+            </p>
+          </div>
+        )}
+      </div>
+
+      {content.status === "failed" && (
+        <div className="space-y-4">
+          {hasConfirmedAccount && (
+            <ServerError message="Nie udało się wczytać psów. Sprawdź połączenie i spróbuj ponownie." />
+          )}
+          <Button
+            type="button"
+            aria-disabled={isRefreshing}
+            className="h-11 w-full rounded-lg bg-purple-600 text-white hover:bg-purple-500 aria-disabled:opacity-50"
+            onClick={() => {
+              if (!isRefreshing) sync.refresh();
+            }}
+          >
+            <PendingLabel pending={isRefreshing} pendingText="Wczytywanie…" icon={<RefreshCw />}>
+              Spróbuj ponownie
+            </PendingLabel>
+          </Button>
+        </div>
+      )}
+
+      {content.status === "ready" && view.name === "form" && (
+        <DogForm
+          dog={view.dog}
+          blockedBy={blockedBy}
+          onSaved={handleSaved}
+          onChangedElsewhere={handleChangedElsewhere}
+          onMissing={handleMissing}
+          onFailed={sync.refresh}
+          onSignedOut={handleSignedOut}
+          onCancel={handleCancel}
+        />
+      )}
+
+      {content.status === "ready" && view.name === "list" && (
+        <>
+          <DogList
+            dogs={content.dogs}
+            focus={view.focus}
+            blockedBy={blockedBy}
+            onAdd={() => {
+              openForm(null);
+            }}
+            onEdit={openForm}
+            onRemove={(dog) => {
+              setNotice("");
+              setRemoving(dog);
+            }}
+          />
+          {/* Installing needs a connection. */}
+          {canChange && <InstallCard onClosed={() => headingRef.current?.focus()} />}
+          {content.account.email && (
+            <p className="mt-6 text-center text-xs break-all text-blue-100/60">Konto: {content.account.email}</p>
+          )}
+        </>
+      )}
+
+      {removing && content.status === "ready" && (
+        <RemoveDogDialog
+          dog={removing}
+          isOffline={!canChange}
+          onRemoved={handleRemoved}
+          onFailed={sync.refresh}
+          onSignedOut={handleSignedOut}
+          onCancel={() => {
+            setRemoving(null);
+            // A removal that seemed to fail may still have reached the server.
+            sync.refresh();
+          }}
+        />
+      )}
+    </>
+  );
+}

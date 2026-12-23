@@ -1,0 +1,26 @@
+---
+// The frame around the island, shared by the page rendered for an account and the one opened without a connection.
+---
+
+<div class="group bg-cosmic min-h-screen p-4 text-white sm:p-8">
+  <div class="mx-auto w-full max-w-xl">
+    <header class="mb-6 flex items-center justify-between gap-4">
+      <a href="/" class="flex items-center gap-2 font-semibold">
+        <img src="/icons/paw.svg" alt="" width="36" height="36" class="size-9" />
+        Pet Health
+      </a>
+      {/* Hidden when the island finds no account on the device: there is nobody to sign out. */}
+      <form method="POST" action="/api/auth/signout" data-sign-out class="group-has-[[data-nothing-saved]]:hidden">
+        <button
+          type="submit"
+          class="h-11 rounded-lg border border-white/20 bg-white/10 px-4 text-sm transition-colors hover:bg-white/20"
+        >
+          Wyloguj się
+        </button>
+      </form>
+    </header>
+    <main>
+      <slot />
+    </main>
+  </div>
+</div>

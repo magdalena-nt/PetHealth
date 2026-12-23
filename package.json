@@ -10,7 +10,10 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "test:access": "node scripts/dogs-access.mjs",
+    "test:e2e": "astro build && playwright test",
+    "db:types": "node scripts/generate-db-types.mjs && prettier --write src/lib/database.types.ts"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.10",
@@ -37,6 +40,7 @@
   "devDependencies": {
     "@eslint/compat": "^2.1.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "eslint": "^10.10.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-astro": "^3.1.0",

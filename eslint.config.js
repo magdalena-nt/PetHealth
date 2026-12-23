@@ -77,8 +77,23 @@ const scriptsConfig = defineConfig({
   rules: { "no-console": "off" },
 });
 
+// Runs in the browser's service worker scope; the build adds BUILD.
+const serviceWorkerConfig = defineConfig({
+  files: ["src/service-worker/**/*.js"],
+  extends: [tseslint.configs.disableTypeChecked],
+  languageOptions: {
+    globals: { BUILD: true, Request: true, URL: true, caches: true, fetch: true, self: true, setTimeout: true },
+  },
+});
+
+// Playwright names a fixture's callback `use` and requires a destructured first argument, even an empty one.
+const browserTestsConfig = defineConfig({
+  files: ["tests/e2e/**/*.ts"],
+  rules: { "react-hooks/rules-of-hooks": "off", "no-empty-pattern": "off" },
+});
+
 const planningScriptsConfig = defineConfig({
-  files: [".junie/skills/10x-plan/scripts/metadata-guard{,.test}.mjs"],
+  files: [".{junie,claude}/skills/10x-plan/scripts/metadata-guard{,.test}.mjs"],
   extends: [tseslint.configs.disableTypeChecked],
   languageOptions: { globals: { Buffer: true, console: true, process: true, TextDecoder: true, URL: true } },
   rules: { "no-console": "off", "prettier/prettier": "off" },
@@ -92,6 +107,8 @@ export default defineConfig(
   eslintPluginAstro.configs["flat/jsx-a11y-recommended"],
   astroConfig,
   scriptsConfig,
+  serviceWorkerConfig,
+  browserTestsConfig,
   eslintPluginPrettier,
   planningScriptsConfig,
 );

@@ -1,22 +1,47 @@
 ---
 import "../styles/global.css";
 import Banner from "@/components/Banner.astro";
+import SignedOutScreen from "@/components/SignedOutScreen.astro";
 import { missingConfigs } from "@/lib/config-status";
 
 interface Props {
   title?: string;
+  /** Meant only for someone signed in, so it gives way to the signed-out screen while a sign-out is pending. */
+  isPrivate?: boolean;
+  /**
+   * Withholds the signed-out signal, which erases the dogs saved on the device. Set it on a page that is requested
+   * without credentials: such a page looks signed out whoever opens it.
+   */
+  keepsSavedDogs?: boolean;
 }
 
-const { title = "10x Astro Starter" } = Astro.props;
+const { title, isPrivate = false, keepsSavedDogs = false } = Astro.props;
+const { authState, user } = Astro.locals;
+// Only a confirmed "anonymous" counts; "unavailable" says nothing about the session.
+const isSignedOut = authState === "anonymous" && !keepsSavedDogs;
 ---
 
 <!doctype html>
-<html lang="en">
+<html
+  lang="pl"
+  data-account-id={user?.id}
+  data-signed-out={isSignedOut ? "" : undefined}
+  data-private-page={isPrivate ? "" : undefined}
+>
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <title>{title}</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <title>{title ? `${title} | Pet Health` : "Pet Health"}</title>
+    <script is:inline>
+      // Inline, because the browser can offer the installation before any bundled script runs. See install-offer.ts.
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        window.installOffer = event;
+      });
+    </script>
   </head>
   <body>
     {missingConfigs.map((cfg) => (
@@ -33,7 +58,23 @@ const { title = "10x Astro Starter" } = Astro.props;
         )}
       </Banner>
     ))}
+    <div data-sign-out-error hidden>
+      <Banner variant="error">
+        Nie udało się wylogować. Potrzebne jest do tego połączenie z internetem — połącz się i spróbuj ponownie.
+      </Banner>
+    </div>
     <slot />
+    <SignedOutScreen />
+    <script>
+      import { startSignOutHandling } from "@/lib/sign-out";
+
+      startSignOutHandling();
+
+      // Only a build has the service worker. Without it the app still works, but needs a connection to open.
+      if (import.meta.env.PROD && "serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+      }
+    </script>
   </body>
 </html>
 

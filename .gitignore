@@ -19,6 +19,11 @@ pnpm-debug.log*
 !.env.example
 .env.production
 
+# browser tests
+playwright-report/
+test-results/
+tests/e2e/.auth/
+
 # cloudflare
 .dev.vars
 .dev.vars.*

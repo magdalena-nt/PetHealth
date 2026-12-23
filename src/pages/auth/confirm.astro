@@ -11,25 +11,27 @@ const status = Astro.url.searchParams.get("status");
 const canConfirm = Boolean(tokenHash && tokenHash.length <= 2048 && !status);
 ---
 
-<Layout title="Confirm your email">
+<Layout title="Potwierdzenie adresu e-mail">
   <div class="bg-cosmic flex min-h-screen items-center justify-center p-4">
     <div class="w-full max-w-sm rounded-2xl border border-white/10 bg-white/10 p-8 text-center text-white backdrop-blur-xl">
       <div class="mb-4 text-5xl">{canConfirm ? "✉️" : "⚠️"}</div>
       <h1 class="mb-3 bg-gradient-to-r from-blue-200 to-purple-200 bg-clip-text text-2xl font-bold text-transparent">
-        {canConfirm ? "Confirm your email" : "Email confirmation"}
+        {canConfirm ? "Potwierdź adres e-mail" : "Potwierdzenie adresu e-mail"}
       </h1>
       {canConfirm ? (
         <>
           <p class="mb-6 text-blue-100/80">
-            Select the button to confirm your email and sign in. If you did not request this, you can close this page.
+            Naciśnij przycisk, aby potwierdzić adres e-mail i się zalogować. Jeśli to nie Ty zakładasz konto, zamknij tę
+            stronę.
           </p>
           <form method="POST" action="/api/auth/confirm" data-confirmation-form>
             <input type="hidden" name="token_hash" value={tokenHash ?? ""} />
             <button
               type="submit"
-              class="rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm transition-colors hover:bg-white/20"
+              disabled
+              class="rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm transition-colors hover:bg-white/20 disabled:opacity-50"
             >
-              Confirm email
+              Potwierdź adres e-mail
             </button>
           </form>
           <p class="mt-4 text-sm text-blue-100/80" role="status" aria-live="polite" data-confirmation-status></p>
@@ -38,13 +40,13 @@ const canConfirm = Boolean(tokenHash && tokenHash.length <= 2048 && !status);
         <>
           <p class="mb-6 text-blue-100/80">
             {status === "unavailable"
-              ? "Confirmation is temporarily unavailable. Please try again later."
+              ? "Potwierdzenie jest chwilowo niedostępne. Spróbuj ponownie później."
               : status === "invalid"
-                ? "This link is invalid, expired, or already used. Sign in if you have already confirmed; otherwise contact the site owner for a new link."
-                : "This confirmation link is incomplete. Open the full link from your confirmation email."}
+                ? "Ten link jest nieprawidłowy, wygasł lub został już użyty. Jeśli Twój adres jest już potwierdzony, zaloguj się. W przeciwnym razie poproś administratora strony o nowy link."
+                : "Ten link jest niepełny. Otwórz cały link z wiadomości potwierdzającej."}
           </p>
           <a href="/auth/signin" class="text-sm text-purple-300 hover:underline">
-            Go to sign in
+            Przejdź do logowania
           </a>
         </>
       )}
@@ -53,14 +55,33 @@ const canConfirm = Boolean(tokenHash && tokenHash.length <= 2048 && !status);
 </Layout>
 
 <script>
+  import { clearBeforeSignIn, readPendingSignOut, subscribeToCache } from "@/lib/dog-cache";
+
   const form = document.querySelector<HTMLFormElement>("[data-confirmation-form]");
   const status = document.querySelector<HTMLElement>("[data-confirmation-status]");
 
+  const button = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+  // An earlier sign-out has to reach the server before anyone is signed in. The button starts disabled for that reason.
+  function updateGate() {
+    const isHeld = readPendingSignOut() !== null;
+    if (button) button.disabled = isHeld;
+    if (status) {
+      status.textContent = isHeld
+        ? "Najpierw musimy dokończyć poprzednie wylogowanie. Potrzebne jest do tego połączenie z internetem — potem przycisk odblokuje się sam."
+        : "";
+    }
+  }
+  updateGate();
+  subscribeToCache((change) => {
+    if (change.kind === "sign_out") updateGate();
+  });
+
   form?.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (!clearBeforeSignIn()) return;
     if (button) button.disabled = true;
-    if (status) status.textContent = "Confirming your email…";
+    if (status) status.textContent = "Potwierdzamy adres e-mail…";
 
     const tokenHash = new FormData(form).get("token_hash");
     try {
@@ -76,7 +97,7 @@ const canConfirm = Boolean(tokenHash && tokenHash.length <= 2048 && !status);
 
       window.location.assign(response.url);
     } catch {
-      if (status) status.textContent = "Confirmation could not be completed. Please try again later.";
+      if (status) status.textContent = "Nie udało się potwierdzić adresu. Spróbuj ponownie później.";
       if (button) button.disabled = false;
     }
   });
