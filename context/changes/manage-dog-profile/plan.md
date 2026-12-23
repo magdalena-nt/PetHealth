@@ -550,11 +550,11 @@ Expected data is a handful of dogs per account, so the list has no paging, and o
 
 #### Automated
 
-- [ ] 6.1 `npx supabase migration list` shows the dogs migration applied to both local and hosted databases, with no other pending migration.
-- [ ] 6.2 All local checks pass on the exact revision to be merged: `npm run lint`, `npx astro check`, `npm run build`, `npm run smoke`, `npm run test:access` and `npm run test:e2e`.
+- [x] 6.1 `npx supabase migration list` shows the dogs migration applied to both local and hosted databases, with no other pending migration. — dc9451f
+- [x] 6.2 All local checks pass on the exact revision to be merged: `npm run lint`, `npx astro check`, `npm run build`, `npm run smoke`, `npm run test:access` and `npm run test:e2e`. — dc9451f
 
 #### Manual
 
-- [ ] 6.3 On preview, account A can add, edit and remove a dog, and account B sees none of A's dogs in the app or when requesting a known dog ID.
-- [ ] 6.4 On an Android phone, the preview app installs, opens in airplane mode with saved dogs and the offline bar, refreshes on reconnection, and shows no dogs after an offline sign-out.
-- [ ] 6.5 After the owner-approved merge, the production deployment matches the merged revision, sign-in and dog management work with an owned account, and test dogs are removed.
+- [x] 6.3 On preview, account A can add, edit and remove a dog, and account B sees none of A's dogs in the app or when requesting a known dog ID. — dc9451f
+- [x] 6.4 On an Android phone, the preview app installs, opens in airplane mode with saved dogs and the offline bar, refreshes on reconnection, and shows no dogs after an offline sign-out. — dc9451f
+- [x] 6.5 After the owner-approved merge, the production deployment matches the merged revision, sign-in and dog management work with an owned account, and test dogs are removed. — dc9451f
