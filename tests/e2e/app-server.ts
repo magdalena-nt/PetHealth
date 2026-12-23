@@ -16,6 +16,8 @@ export class AppServer {
   #port = 0;
   #mode: Mode = "working";
   #held: (() => void)[] = [];
+  /** Bodies sent in place of the real answers, by path. A promise holds its answer back. */
+  readonly replaced = new Map<string, string | Promise<string>>();
 
   url(path: string): string {
     return `http://${hostname}:${this.#port}${path}`;
@@ -60,6 +62,11 @@ export class AppServer {
       });
     } else if (this.#mode === "failing") {
       outgoing.writeHead(503, { "Content-Type": "text/html" }).end("<h1>Service unavailable</h1>");
+    } else if (this.replaced.has(incoming.url ?? "")) {
+      const type = incoming.url?.endsWith(".js") ? "text/javascript" : "text/html";
+      void Promise.resolve(this.replaced.get(incoming.url ?? "")).then((body) => {
+        outgoing.writeHead(200, { "Content-Type": type }).end(body);
+      });
     } else {
       this.#forward(incoming, outgoing);
     }

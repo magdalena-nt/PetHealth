@@ -130,7 +130,10 @@ function DogsScreen({ sync, state, hasConfirmedAccount }: ScreenProps) {
           // DogsShell.astro looks for this attribute.
           <div data-nothing-saved className="rounded-2xl border border-white/10 bg-white/5 p-6 text-center">
             <p className="text-base font-semibold text-white">Na tym urządzeniu nie ma zapisanych psów</p>
-            <p className="mt-1">Połącz się z internetem i zaloguj się, aby zobaczyć swoje psy.</p>
+            <p className="mt-1">
+              Sprawdź połączenie z internetem i spróbuj ponownie. Jeśli nie jesteś zalogowany(-a), zaloguj się, gdy
+              połączenie wróci.
+            </p>
           </div>
         )}
       </div>

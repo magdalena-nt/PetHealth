@@ -21,7 +21,7 @@ test.use({ serviceWorkers: "allow" });
 const CLIENT_DIR = fileURLToPath(new URL("../../dist/client", import.meta.url));
 
 const offlineBar = (page: Page) => page.getByText("Brak połączenia", { exact: true });
-const nothingSaved = (page: Page) => page.getByText("Połącz się z internetem i zaloguj się, aby zobaczyć swoje psy.");
+const nothingSaved = (page: Page) => page.getByText("Na tym urządzeniu nie ma zapisanych psów");
 const retryButton = (page: Page) => page.getByRole("button", { name: "Spróbuj ponownie" });
 const signOutButton = (page: Page) => page.getByRole("button", { name: "Wyloguj się" });
 const signedOutHeading = (page: Page) => page.getByRole("heading", { name: "Wylogowano na tym urządzeniu" });
@@ -46,9 +46,12 @@ async function expectStoredPage(page: Page) {
   await expect(page.locator("html")).not.toHaveAttribute("data-account-id");
 }
 
+function readServiceWorker(): string {
+  return readFileSync(path.join(CLIENT_DIR, "sw.js"), "utf8");
+}
+
 function readStoredAssets(): string[] {
-  const source = readFileSync(path.join(CLIENT_DIR, "sw.js"), "utf8");
-  const json = /^const BUILD = (.*);$/m.exec(source)?.[1] ?? "";
+  const json = /^const BUILD = (.*);$/m.exec(readServiceWorker())?.[1] ?? "";
   return (JSON.parse(json) as { assets: string[] }).assets;
 }
 
@@ -135,6 +138,87 @@ test("opens the saved dogs when a page takes longer than 5 seconds", async ({ ap
   await expect(addButton(page)).toBeEnabled();
 });
 
+test("leaves other pages to the browser, so that none is replaced by the dogs", async ({ app, page }) => {
+  await visitOnline(page, app);
+  const link = app.url("/auth/confirm?token_hash=invalid");
+
+  // On the sign-in page, a replacement would lead back to that page without end.
+  app.setMode("failing");
+  for (const url of [link, app.url("/auth/signin")]) {
+    expect((await page.goto(url))?.status()).toBe(503);
+    await expect(page.getByRole("heading", { name: "Service unavailable" })).toBeVisible();
+    await expect(page).toHaveURL(url);
+  }
+
+  await app.stop();
+  await expect(page.goto(link)).rejects.toThrow("ERR_CONNECTION_REFUSED");
+});
+
+test("does not store an offline page of another build, and tries again later", async ({ app, page }) => {
+  const isRegistered = () => page.evaluate(async () => Boolean(await navigator.serviceWorker.getRegistration()));
+  app.replaced.set("/offline", '<h1>Twoje psy</h1><script src="/_astro/DogsApp.other-build.js"></script>');
+  await page.goto(app.url("/"));
+  await page.evaluate(() => navigator.serviceWorker.register("/sw.js").catch(() => undefined));
+  await expect.poll(isRegistered).toBe(false);
+
+  app.replaced.clear();
+  await page.reload();
+  await waitForServiceWorker(page);
+  await app.stop();
+  await page.goto(app.url("/dashboard"));
+  await expectStoredPage(page);
+});
+
+test("keeps the files of a newer version that is still being stored", async ({ app, context, page }) => {
+  const withId = (id: string) => readServiceWorker().replace(/"id":"[^"]+"/, `"id":"${id}"`);
+  const storages = (tab: Page) => tab.evaluate(() => caches.keys());
+  const update = () =>
+    page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready;
+      await registration.update();
+    });
+  await visitOnline(page, app);
+  // Only a page opened under the first version makes the second one wait.
+  await page.reload();
+
+  app.replaced.set("/sw.js", withId("second"));
+  await update();
+  await expect
+    .poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting)))
+    .toBe(true);
+
+  const { promise: held, resolve: release } = Promise.withResolvers<string>();
+  app.replaced.set("/offline", held);
+  app.replaced.set("/sw.js", withId("third"));
+  await update();
+  await expect.poll(() => storages(page)).toContain("pet-health.third");
+
+  // Closing the last page lets the second version take over while the third is still being stored.
+  await page.close();
+  const reopened = await context.newPage();
+  await reopened.goto(app.url("/"));
+  await expect
+    .poll(() => reopened.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.state))
+    .toBe("activated");
+  expect(await reopened.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting))).toBe(
+    false,
+  );
+  expect(await storages(reopened)).toContain("pet-health.third");
+  release("<h1>Twoje psy</h1>");
+});
+
+test("loads the app from the network when the device's storage fails", async ({ app, page }) => {
+  const broken = 'caches.open = () => Promise.reject(new Error("Broken"));';
+  const source = readServiceWorker();
+  const handler = "const { request } = event;";
+  expect(source).toContain(handler);
+  app.replaced.set("/sw.js", source.replace(handler, `${handler} ${broken}`));
+  await visitOnline(page, app);
+  await page.reload();
+  expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await expect(addButton(page)).toBeEnabled();
+});
+
 test("shows no dogs while the server is stopped after an online sign-out", async ({
   app,
   context,
@@ -204,6 +288,7 @@ test.describe("in a browser that never signed in", () => {
     await app.stop();
     await page.goto(app.url("/dashboard"));
     await expect(nothingSaved(page)).toBeVisible();
+    await expect(page.getByText("zaloguj się, gdy połączenie wróci")).toBeVisible();
     await expect(page.getByRole("listitem")).toHaveCount(0);
     await expect(addButton(page)).toHaveCount(0);
     await expect(page.getByRole("alert")).toHaveCount(0);

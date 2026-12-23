@@ -3,11 +3,14 @@
 import DogsApp from "@/components/dogs/DogsApp";
 import DogsShell from "@/components/dogs/DogsShell.astro";
 import Layout from "@/layouts/Layout.astro";
+import { missingConfigs } from "@/lib/config-status";
 
 // Prerendering would fix the result of the configuration check at build time.
 export const prerender = false;
 
 Astro.response.headers.set("X-Robots-Tag", "noindex");
+// Keeps the service worker from storing the "not configured" banner.
+if (missingConfigs.length > 0) Astro.response.status = 503;
 
 // Requested without credentials, so it always looks signed out: without keepsSavedDogs it would erase the dogs.
 ---

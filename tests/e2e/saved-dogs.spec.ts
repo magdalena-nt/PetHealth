@@ -193,7 +193,7 @@ test("discards saved data it does not understand", async ({ page, serverDogs }) 
   const saved = await page.evaluate(() => localStorage.getItem("pet-health.dogs") ?? "");
   expect(saved).toContain('"version":1,"generation"');
 
-  for (const text of [saved.replace('"version":1,"generation"', '"version":2,"generation"'), saved.slice(0, -5)]) {
+  for (const text of [saved.replace('"version":1,"generation"', '"version":0,"generation"'), saved.slice(0, -5)]) {
     await page.evaluate((value) => {
       localStorage.setItem("pet-health.dogs", value);
     }, text);
@@ -201,6 +201,23 @@ test("discards saved data it does not understand", async ({ page, serverDogs }) 
     await expect(page.getByRole("alert")).toContainText("Nie udało się wczytać psów");
     expect(await deviceData(page)).not.toContain(name);
   }
+});
+
+test("ignores but keeps dogs saved by a newer build", async ({ page, serverDogs }) => {
+  const { name } = await serverDogs.create({ name: unique("Burek") });
+  await openDogs(page);
+  await page.route("**/api/dogs", (route) => route.abort());
+  const newer = await page.evaluate(() => {
+    const text = (localStorage.getItem("pet-health.dogs") ?? "").replace('"version":1,', '"version":2,');
+    localStorage.setItem("pet-health.dogs", text);
+    return text;
+  });
+  expect(newer).toContain('"version":2,');
+
+  await page.reload();
+  await expect(page.getByRole("alert")).toContainText("Nie udało się wczytać psów");
+  await expect(entries(page, name)).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("pet-health.dogs"))).toBe(newer);
 });
 
 test("discards dogs that another tab saved just after they were cleared", async ({ page, serverDogs }) => {

@@ -46,7 +46,7 @@ GitHub Actions are disabled. Follow @README.md#deployment for manual checks and 
 
 ## Commits and PRs
 
-- Only one commit exists; commit convention is not yet established. Adopt Conventional Commits (e.g., `feat:`, `fix:`, `chore:`) for consistency.
+- Use Conventional Commits (e.g., `feat:`, `fix:`, `chore:`), with the change ID as the scope for planned changes: `feat(<change-id>): …`.
 <!-- BEGIN @przeprogramowani/10x-cli -->
 
 ## 10xDevs AI Toolkit - Module 2, Lesson 3

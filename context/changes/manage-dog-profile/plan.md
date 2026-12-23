@@ -365,6 +365,11 @@ Make the app installable on Android and able to open from the home screen withou
 
 **Contract**: Document migrations and type generation, the two new test commands and their local-only restriction, the dog, offline and service-worker behavior, and the manual database step before a merge. Remove statements that no tables, PWA or test framework exist; state that iPhone behavior is unverified.
 
+#### Addendum (2026-12-23, implementation review)
+
+- `/offline` stands in only for `/dashboard`, not for every page navigation. On the sign-in page the fallback caused an endless redirect loop, and it could hide an email confirmation link.
+- The on-device record from a newer format version is ignored but kept, which narrows the Phase 4 rule that an unknown version is discarded. Otherwise an older stored `/offline` could erase dogs saved by a newer build.
+
 ### Success Criteria:
 
 #### Automated Verification:
@@ -529,17 +534,17 @@ Expected data is a handful of dogs per account, so the list has no paging, and o
 
 #### Automated
 
-- [x] 5.1 `npm run build` writes `dist/client/sw.js` whose asset list matches the files in `dist/client/_astro` exactly.
-- [x] 5.2 `npm run test:e2e` confirms that after one online visit, with the local server stopped, opening `/dashboard` shows the saved dogs, the offline bar and disabled changes, and then recovers when the server returns.
-- [x] 5.3 `npm run test:e2e` confirms that opening the app with the server stopped shows no dogs after an online or offline sign-out, and none for a browser that never signed in.
-- [x] 5.4 `npm run test:e2e` confirms that service-worker storage contains only listed assets and `/offline`, with no API response, dashboard page, email or dog name.
-- [x] 5.5 `npm run test:e2e` confirms that a 503 or a navigation slower than 5 seconds opens the saved dogs instead of an error page.
-- [x] 5.6 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 5.
+- [x] 5.1 `npm run build` writes `dist/client/sw.js` whose asset list matches the files in `dist/client/_astro` exactly. — 25e3641
+- [x] 5.2 `npm run test:e2e` confirms that after one online visit, with the local server stopped, opening `/dashboard` shows the saved dogs, the offline bar and disabled changes, and then recovers when the server returns. — 25e3641
+- [x] 5.3 `npm run test:e2e` confirms that opening the app with the server stopped shows no dogs after an online or offline sign-out, and none for a browser that never signed in. — 25e3641
+- [x] 5.4 `npm run test:e2e` confirms that service-worker storage contains only listed assets and `/offline`, with no API response, dashboard page, email or dog name. — 25e3641
+- [x] 5.5 `npm run test:e2e` confirms that a 503 or a navigation slower than 5 seconds opens the saved dogs instead of an error page. — 25e3641
+- [x] 5.6 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 5. — 25e3641
 
 #### Manual
 
-- [x] 5.7 Chrome's Application panel reports the locally built app as installable, with correct name and icons.
-- [x] 5.8 The install card appears in Chrome, installs the app, and does not return after installation or dismissal.
+- [x] 5.7 Chrome's Application panel reports the locally built app as installable, with correct name and icons. — 25e3641
+- [x] 5.8 The install card appears in Chrome, installs the app, and does not return after installation or dismissal. — 25e3641
 
 ### Phase 6: Approved Hosted Rollout
 

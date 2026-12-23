@@ -31,12 +31,15 @@ export function closeInstallOffer() {
   dropInstallOffer();
 }
 
+// Always, as the app can also be installed from the browser's menu while no card is on the screen. This module is loaded
+// on the server too, where there is no window.
+if (typeof window !== "undefined") window.addEventListener("appinstalled", closeInstallOffer);
+
 export function subscribeToInstallOffer(onChange: () => void): () => void {
   const events = new AbortController();
   const { signal } = events;
   window.addEventListener("beforeinstallprompt", onChange, { signal });
   window.addEventListener(CHANGE_EVENT, onChange, { signal });
-  window.addEventListener("appinstalled", closeInstallOffer, { signal });
   return () => {
     events.abort();
   };

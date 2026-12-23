@@ -60,6 +60,19 @@ test("installs only when the browser offers it, and does not ask again", async (
   await expect(addButton(page)).toBeVisible();
 });
 
+test("does not offer an app installed from the browser's menu", async ({ page }) => {
+  await offerEarly(page);
+  await openWithOffer(page);
+  await expect(card(page)).toBeVisible();
+
+  await addButton(page).click();
+  await expect(card(page)).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
+  await page.getByRole("button", { name: "Anuluj" }).click();
+  await expect(addButton(page)).toBeEnabled();
+  await expect(card(page)).toHaveCount(0);
+});
+
 test("the manifest describes an app that opens the dogs", async ({ page, request }) => {
   await page.goto("/");
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest");

@@ -4,26 +4,45 @@
 const STORAGE_PREFIX = "pet-health.";
 const STORAGE_NAME = STORAGE_PREFIX + BUILD.id;
 const OFFLINE_PAGE = "/offline";
+/** The only page that /offline stands in for. Elsewhere it would hide sign-in errors and confirmation links. */
+const DOGS_PAGE = "/dashboard";
 const NAVIGATION_TIMEOUT_MS = 5_000;
 
+/** Without credentials, so that the stored page belongs to nobody. Past the HTTP cache, which may hold older icons. */
+function toRequest(path) {
+  return new Request(path, { cache: "reload", credentials: "omit" });
+}
+
+/** Fails, for the browser to try again later, unless everything the offline page needs can be stored. */
 async function storeBuild() {
   const storage = await caches.open(STORAGE_NAME);
-  // Without credentials, so that the stored page belongs to nobody. Past the HTTP cache, which may hold older icons.
-  await storage.addAll(
-    [OFFLINE_PAGE, ...BUILD.assets].map((path) => new Request(path, { cache: "reload", credentials: "omit" })),
-  );
+  const page = await fetch(toRequest(OFFLINE_PAGE));
+  const usedAssets = (await page.clone().text()).match(/\/_astro\/[^"'\s)&?]+/g) ?? [];
+  // During a deployment the server may still answer with the page of another build, whose files are not stored.
+  if (!page.ok || !usedAssets.every((path) => BUILD.assets.includes(path))) {
+    throw new Error("The offline page is unavailable or belongs to another build.");
+  }
+  await storage.addAll(BUILD.assets.map(toRequest));
+  await storage.put(OFFLINE_PAGE, page);
 }
 
 async function removeOlderBuilds() {
   const names = await caches.keys();
+  // One of them may belong to a newer build that is being stored. Its own activation will clean up.
+  if (self.registration.installing || self.registration.waiting) return;
   const older = names.filter((name) => name.startsWith(STORAGE_PREFIX) && name !== STORAGE_NAME);
   await Promise.all(older.map((name) => caches.delete(name)));
 }
 
 /** Looks only in this build's storage, so that files of different builds never mix. */
 async function findStored(path) {
-  const storage = await caches.open(STORAGE_NAME);
-  return storage.match(path);
+  try {
+    const storage = await caches.open(STORAGE_NAME);
+    return await storage.match(path);
+  } catch {
+    // The browser's storage is failing, but the network may still answer.
+    return undefined;
+  }
 }
 
 async function openPage(network) {
@@ -57,6 +76,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || origin !== self.location.origin || pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
+    if (pathname !== DOGS_PAGE) return;
     const network = fetch(request);
     // Not aborted after the timeout: a late response may still carry the renewed sign-in cookies.
     event.waitUntil(network.catch(() => undefined));

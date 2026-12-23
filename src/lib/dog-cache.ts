@@ -71,11 +71,21 @@ function parseRecord(text: string): SavedDogs | null {
   return { account, dogs, refreshedAt };
 }
 
+/** Offline, a page stored by an older build can meet a record saved by a newer one. It cannot read it, nor erase it. */
+function isFromNewerBuild(text: string): boolean {
+  try {
+    const value: unknown = JSON.parse(text);
+    return isRecord(value) && typeof value.version === "number" && value.version > FORMAT_VERSION;
+  } catch {
+    return false;
+  }
+}
+
 export function readSavedDogs(): SavedDogs | null {
   const text = read(RECORD_KEY);
   if (text === null) return null;
   const saved = parseRecord(text);
-  if (!saved) remove(RECORD_KEY);
+  if (!saved && !isFromNewerBuild(text)) remove(RECORD_KEY);
   return saved;
 }
 
