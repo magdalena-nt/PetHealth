@@ -9,6 +9,8 @@ See @README.md for the project overview and technology stack.
 - Environment secrets (`SUPABASE_URL`, `SUPABASE_KEY`) are server-only via Astro's `astro:env` schema; never expose them to the client.
 - Never enter plan mode by yourself, only when the user explicitly asks for it.
 - Do not use jbcontext in the project.
+- Keep private data on the device only through `src/lib/dog-cache.ts`. The service worker must never store API responses or signed-in pages.
+- Run `npm run smoke`, `npm run test:access` and `npm run test:e2e` only against local services, never hosted ones.
 
 ## Project structure
 
@@ -16,9 +18,11 @@ See @README.md for the project overview and technology stack.
 - `src/components/` — UI components implemented with Astro (`.astro`) and React (`.tsx`).
 - `src/layouts/` — Astro layouts.
 - `src/lib/` — Shared utilities (`@/lib/supabase.ts`, `@/lib/utils.ts`).
+- `src/service-worker/` and `integrations/` — The service worker and the build step that writes it to `dist/client/sw.js`.
 - `src/middleware.ts` — Route protection; add paths to `PROTECTED_ROUTES` to require auth.
-- `public/` — Static assets served as-is.
-- `supabase/` — Local Supabase config and migrations.
+- `public/` — Static assets served as-is, including the app manifest and icons.
+- `supabase/` — Local Supabase config and migrations. After a schema change, run `npm run db:types`.
+- `tests/e2e/` — Playwright browser tests.
 - `context/` — Bootstrap chain artifacts (PRD, tech stack, verification logs).
 
 ## Build, test, and dev commands
@@ -29,15 +33,16 @@ See @README.md#prerequisites and @README.md#available-scripts for setup and avai
 
 - TypeScript settings are in @tsconfig.json; lint rules are in @eslint.config.js; lint-staged commands are in @package.json.
 - Use `clsx` + `tailwind-merge` (via `@/lib/utils.ts`) for conditional Tailwind classes.
-- React components live in `src/components/auth/` and `src/components/ui/`; Astro components live at the `src/components/` root and in `src/components/ui/`.
+- React components live in `src/components/auth/`, `src/components/dogs/` and `src/components/ui/`; Astro components live at the `src/components/` root, in `src/components/dogs/` and in `src/components/ui/`.
 
 ## Testing
 
-- No unit test framework is configured; see @README.md#smoke-test for the smoke-test workflow and prerequisites.
+- No unit test framework is configured. See @README.md#smoke-test for the auth smoke test and @README.md#access-and-browser-tests for the access and browser tests.
+- Offline behavior is described in @README.md#dogs-offline-use-and-installation. iPhone behavior is unverified.
 
 ## Verification and deployment
 
-GitHub Actions are disabled. Follow @README.md#deployment for manual checks and the planned Cloudflare Workers Builds path; do not enable Builds before explicit owner approval or add workflows unless the owner explicitly changes this policy.
+GitHub Actions are disabled. Follow @README.md#deployment for manual checks and the planned Cloudflare Workers Builds path; do not enable Builds before explicit owner approval or add workflows unless the owner explicitly changes this policy. Merging does not apply migrations: the owner applies them first, as described in @README.md#database-changes-before-a-merge.
 
 ## Commits and PRs
 

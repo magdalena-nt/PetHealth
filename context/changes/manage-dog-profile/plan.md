@@ -514,32 +514,32 @@ Expected data is a handful of dogs per account, so the list has no paging, and o
 
 #### Automated
 
-- [x] 4.1 `npm run test:e2e` confirms that a change made on the server while disconnected appears after reconnection, and that a dog removed on the server disappears from the device.
-- [x] 4.2 `npm run test:e2e` confirms that timeouts, 503 responses and an HTML response to `/api/dogs` keep the saved dogs and disable changes, while a 401 clears them.
-- [x] 4.3 `npm run test:e2e` confirms that online sign-out clears the dogs in every open tab, and that neither the Back button nor a delayed refresh brings them back.
-- [x] 4.4 `npm run test:e2e` confirms that offline sign-out hides and clears the dogs immediately, and that the next connected page load ends the server session before sign-in is possible.
-- [x] 4.5 `npm run test:e2e` confirms that a pending sign-out for account A never signs out account B, and that switching accounts never shows A's dogs to B.
-- [x] 4.6 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 4.
+- [x] 4.1 `npm run test:e2e` confirms that a change made on the server while disconnected appears after reconnection, and that a dog removed on the server disappears from the device. — fc53ddf
+- [x] 4.2 `npm run test:e2e` confirms that timeouts, 503 responses and an HTML response to `/api/dogs` keep the saved dogs and disable changes, while a 401 clears them. — fc53ddf
+- [x] 4.3 `npm run test:e2e` confirms that online sign-out clears the dogs in every open tab, and that neither the Back button nor a delayed refresh brings them back. — fc53ddf
+- [x] 4.4 `npm run test:e2e` confirms that offline sign-out hides and clears the dogs immediately, and that the next connected page load ends the server session before sign-in is possible. — fc53ddf
+- [x] 4.5 `npm run test:e2e` confirms that a pending sign-out for account A never signs out account B, and that switching accounts never shows A's dogs to B. — fc53ddf
+- [x] 4.6 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 4. — fc53ddf
 
 #### Manual
 
-- [x] 4.7 With the network disabled in browser developer tools on an already open home screen, the offline bar shows a correct, understandable date and time, and the disabled controls make sense.
+- [x] 4.7 With the network disabled in browser developer tools on an already open home screen, the offline bar shows a correct, understandable date and time, and the disabled controls make sense. — fc53ddf
 
 ### Phase 5: Installable App and Offline Opening
 
 #### Automated
 
-- [ ] 5.1 `npm run build` writes `dist/client/sw.js` whose asset list matches the files in `dist/client/_astro` exactly.
-- [ ] 5.2 `npm run test:e2e` confirms that after one online visit, with the local server stopped, opening `/dashboard` shows the saved dogs, the offline bar and disabled changes, and then recovers when the server returns.
-- [ ] 5.3 `npm run test:e2e` confirms that opening the app with the server stopped shows no dogs after an online or offline sign-out, and none for a browser that never signed in.
-- [ ] 5.4 `npm run test:e2e` confirms that service-worker storage contains only listed assets and `/offline`, with no API response, dashboard page, email or dog name.
-- [ ] 5.5 `npm run test:e2e` confirms that a 503 or a navigation slower than 5 seconds opens the saved dogs instead of an error page.
-- [ ] 5.6 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 5.
+- [x] 5.1 `npm run build` writes `dist/client/sw.js` whose asset list matches the files in `dist/client/_astro` exactly.
+- [x] 5.2 `npm run test:e2e` confirms that after one online visit, with the local server stopped, opening `/dashboard` shows the saved dogs, the offline bar and disabled changes, and then recovers when the server returns.
+- [x] 5.3 `npm run test:e2e` confirms that opening the app with the server stopped shows no dogs after an online or offline sign-out, and none for a browser that never signed in.
+- [x] 5.4 `npm run test:e2e` confirms that service-worker storage contains only listed assets and `/offline`, with no API response, dashboard page, email or dog name.
+- [x] 5.5 `npm run test:e2e` confirms that a 503 or a navigation slower than 5 seconds opens the saved dogs instead of an error page.
+- [x] 5.6 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 5.
 
 #### Manual
 
-- [ ] 5.7 Chrome's Application panel reports the locally built app as installable, with correct name and icons.
-- [ ] 5.8 The install card appears in Chrome, installs the app, and does not return after installation or dismissal.
+- [x] 5.7 Chrome's Application panel reports the locally built app as installable, with correct name and icons.
+- [x] 5.8 The install card appears in Chrome, installs the app, and does not return after installation or dismissal.
 
 ### Phase 6: Approved Hosted Rollout
 

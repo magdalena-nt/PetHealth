@@ -173,6 +173,8 @@ test("ignores the response to a change once the dogs have been cleared", async (
   const other = await context.newPage();
   await other.route("**/api/auth/signin", (route) => route.fulfill({ status: 200, body: "" }));
   await other.goto("/auth/signin");
+  // Enabled once React runs the form. Anything typed before that would be lost.
+  await expect(other.getByRole("button", { name: "Zaloguj się" })).toBeEnabled();
   await other.getByLabel("E-mail").fill("someone@example.com");
   await other.getByLabel("Hasło", { exact: true }).fill("password");
   await other.getByRole("button", { name: "Zaloguj się" }).click();

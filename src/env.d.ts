@@ -7,3 +7,13 @@ declare namespace App {
     supabase: import("@/lib/supabase").SupabaseServerClient | null;
   }
 }
+
+/** Chromium's offer to install the app; not part of TypeScript's DOM types. */
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<unknown>;
+}
+
+interface Window {
+  /** The latest unused offer, kept by the early script in Layout.astro. */
+  installOffer?: BeforeInstallPromptEvent;
+}

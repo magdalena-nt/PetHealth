@@ -22,6 +22,8 @@ export default defineConfig({
     baseURL: APP_URL,
     locale: "pl-PL",
     timezoneId: "Europe/Warsaw",
+    // page.route() can miss requests of a page that a service worker controls. The tests of the worker itself allow it.
+    serviceWorkers: "block",
     trace: "retain-on-failure",
   },
   webServer: {

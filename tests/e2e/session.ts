@@ -1,6 +1,6 @@
-import type { BrowserContextOptions } from "@playwright/test";
+import type { BrowserContext, BrowserContextOptions } from "@playwright/test";
 import { createServerClient } from "@supabase/ssr";
-import { PASSWORD } from "./accounts";
+import { PASSWORD, signOutEmailOf } from "./accounts";
 import { APP_URL, requireLocalServices } from "./environment";
 
 export type StorageState = Exclude<BrowserContextOptions["storageState"], string | undefined>;
@@ -46,4 +46,12 @@ export async function openSession(email: string, cookies = new Map<string, strin
   }
   if (cookies.size === 0) throw new Error(`${email} has no session; local email confirmation must be off.`);
   return cookies;
+}
+
+/** Signs in to an account that only the calling test uses, so that ending all its sessions disturbs nobody. */
+export async function useOwnAccount(context: BrowserContext, name: string): Promise<string> {
+  const email = signOutEmailOf(name);
+  await context.clearCookies();
+  await context.addCookies(toStorageState(await openSession(email)).cookies);
+  return email;
 }

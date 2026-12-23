@@ -4,6 +4,7 @@ import { ServerError } from "@/components/auth/ServerError";
 import { DogForm } from "@/components/dogs/DogForm";
 import { DogList, type ListFocus } from "@/components/dogs/DogList";
 import { type DogsState, DogSync } from "@/components/dogs/dog-sync";
+import { InstallCard } from "@/components/dogs/InstallCard";
 import { OfflineBar } from "@/components/dogs/OfflineBar";
 import { PendingLabel } from "@/components/dogs/PendingLabel";
 import { RemoveDogDialog } from "@/components/dogs/RemoveDogDialog";
@@ -11,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import type { Dog } from "@/lib/dogs";
 
 interface Props {
-  /** The account the server confirmed when it rendered the page. */
+  /** The account the server confirmed when it rendered the page. The page stored for opening offline has none. */
   accountId?: string;
 }
 
@@ -33,12 +34,18 @@ export default function DogsApp({ accountId }: Props) {
   return (
     <div hidden={state.isConcealed}>
       {/* The key drops an open form or dialog, with everything typed in it, when the account's data is cleared. */}
-      <DogsScreen key={state.generation} sync={sync} state={state} />
+      <DogsScreen key={state.generation} sync={sync} state={state} hasConfirmedAccount={accountId !== undefined} />
     </div>
   );
 }
 
-function DogsScreen({ sync, state }: { sync: DogSync; state: DogsState }) {
+interface ScreenProps {
+  sync: DogSync;
+  state: DogsState;
+  hasConfirmedAccount: boolean;
+}
+
+function DogsScreen({ sync, state, hasConfirmedAccount }: ScreenProps) {
   const { content, generation, isRefreshing } = state;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [view, setView] = useState<View>({ name: "list", focus: null });
@@ -119,11 +126,20 @@ function DogsScreen({ sync, state }: { sync: DogSync; state: DogsState }) {
         {content.status === "ready" && connection === "offline" && (
           <OfflineBar refreshedAt={content.refreshedAt} isRefreshing={isRefreshing} onRetry={sync.refresh} />
         )}
+        {content.status === "failed" && !hasConfirmedAccount && (
+          // DogsShell.astro looks for this attribute.
+          <div data-nothing-saved className="rounded-2xl border border-white/10 bg-white/5 p-6 text-center">
+            <p className="text-base font-semibold text-white">Na tym urządzeniu nie ma zapisanych psów</p>
+            <p className="mt-1">Połącz się z internetem i zaloguj się, aby zobaczyć swoje psy.</p>
+          </div>
+        )}
       </div>
 
       {content.status === "failed" && (
         <div className="space-y-4">
-          <ServerError message="Nie udało się wczytać psów. Sprawdź połączenie i spróbuj ponownie." />
+          {hasConfirmedAccount && (
+            <ServerError message="Nie udało się wczytać psów. Sprawdź połączenie i spróbuj ponownie." />
+          )}
           <Button
             type="button"
             aria-disabled={isRefreshing}
@@ -167,6 +183,8 @@ function DogsScreen({ sync, state }: { sync: DogSync; state: DogsState }) {
               setRemoving(dog);
             }}
           />
+          {/* Installing needs a connection. */}
+          {canChange && <InstallCard onClosed={() => headingRef.current?.focus()} />}
           {content.account.email && (
             <p className="mt-6 text-center text-xs break-all text-blue-100/60">Konto: {content.account.email}</p>
           )}

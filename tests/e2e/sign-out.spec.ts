@@ -1,8 +1,8 @@
 import type { BrowserContext, Page } from "@playwright/test";
-import { PASSWORD, emailOf, otherAccountOf, signOutEmailOf, statePathOf } from "./accounts";
+import { PASSWORD, emailOf, otherAccountOf, statePathOf } from "./accounts";
 import { APP_URL } from "./environment";
 import { addButton, deviceData, entries, expect, openDogs, returnToApp, test, unique } from "./fixtures";
-import { openSession, toStorageState } from "./session";
+import { useOwnAccount } from "./session";
 
 const signOutButton = (page: Page) => page.getByRole("button", { name: "Wyloguj się" });
 const signedOutHeading = (page: Page) => page.getByRole("heading", { name: "Wylogowano na tym urządzeniu" });
@@ -19,6 +19,8 @@ function sendSignOut(context: BrowserContext, accountId: unknown) {
 }
 
 async function fillSignInForm(page: Page, email: string) {
+  // Enabled once React runs the form. Anything typed before that would be lost.
+  await expect(signInButton(page)).toBeEnabled();
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Hasło", { exact: true }).fill(PASSWORD);
 }
@@ -32,14 +34,6 @@ async function watchFor(page: Page, text: string): Promise<() => Promise<boolean
     }).observe(document, { childList: true, subtree: true, characterData: true });
   }, text);
   return () => page.evaluate(() => (window as unknown as { wasShown?: boolean }).wasShown ?? false);
-}
-
-/** Signs in to an account that only the calling test uses, so that ending all its sessions disturbs nobody. */
-async function useOwnAccount(context: BrowserContext, name: string): Promise<string> {
-  const email = signOutEmailOf(name);
-  await context.clearCookies();
-  await context.addCookies(toStorageState(await openSession(email)).cookies);
-  return email;
 }
 
 test("an online sign-out clears every tab, and nothing brings the dogs back", async ({ context, page, serverDogs }) => {

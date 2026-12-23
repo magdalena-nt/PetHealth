@@ -32,8 +32,16 @@ const isSignedOut = authState === "anonymous" && !keepsSavedDogs;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>{title ? `${title} | Pet Health` : "Pet Health"}</title>
+    <script is:inline>
+      // Inline, because the browser can offer the installation before any bundled script runs. See install-offer.ts.
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        window.installOffer = event;
+      });
+    </script>
   </head>
   <body>
     {missingConfigs.map((cfg) => (
@@ -61,6 +69,11 @@ const isSignedOut = authState === "anonymous" && !keepsSavedDogs;
       import { startSignOutHandling } from "@/lib/sign-out";
 
       startSignOutHandling();
+
+      // Only a build has the service worker. Without it the app still works, but needs a connection to open.
+      if (import.meta.env.PROD && "serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+      }
     </script>
   </body>
 </html>

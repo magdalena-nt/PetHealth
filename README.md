@@ -56,6 +56,9 @@ npm run dev
 - `npm run lint:fix` - Auto-fix ESLint issues
 - `npm run format` - Run Prettier
 - `npm run smoke` - Smoke test the auth flow against a running server (`BASE_URL`, defaults to `http://localhost:4321`)
+- `npm run test:access` - Check that only the owner can read or change a dog (local services only; see [Access and browser tests](#access-and-browser-tests))
+- `npm run test:e2e` - Build the app and test it in Chromium (local services only)
+- `npm run db:types` - Regenerate `src/lib/database.types.ts` from local Supabase
 
 ## Project Structure
 
@@ -66,14 +69,19 @@ npm run dev
 │ ├── pages/ # Astro pages
 │ │ └── api/ # API endpoints
 │ ├── components/ # UI components (Astro & React)
-│ └── assets/ # Static assets
-├── public/ # Public assets
+│ ├── lib/ # Shared code, including the on-device copy of the dogs
+│ └── service-worker/ # Source of the service worker
+├── integrations/ # Build step that writes dist/client/sw.js
+├── public/ # Public assets, including the app manifest and icons
+├── supabase/ # Local Supabase config and database migrations
+├── scripts/ # Smoke test, access test and type generation
+├── tests/e2e/ # Browser tests
 ├── wrangler.jsonc # Cloudflare Workers config
 ```
 
 ## Supabase Configuration
 
-This project uses [Supabase](https://supabase.com/) for authentication. Environment variables are declared via Astro's `astro:env` schema and are treated as **server-only secrets** — they are never exposed to the client.
+This project uses [Supabase](https://supabase.com/) for authentication and for storing dog profiles. Environment variables are declared via Astro's `astro:env` schema and are treated as **server-only secrets** — they are never exposed to the client.
 
 ### First-time setup (local, no cloud project needed)
 
@@ -102,7 +110,17 @@ npx supabase stop
 
 The local Studio UI is available at `http://127.0.0.1:54423`; the email inbox is at `http://127.0.0.1:54424`.
 
-No database tables or migrations are required — this project uses Supabase Auth's built-in `auth.users` table only.
+### Database migrations and types
+
+Dog profiles are stored in the `public.dogs` table, created by the migrations in `supabase/migrations/`. Row-level security lets only the owner read or change a dog. The first `npx supabase start` applies all migrations; apply ones added later to a running local stack with:
+
+```bash
+npx supabase migration up
+```
+
+After changing the schema, regenerate the committed types with `npm run db:types`. Do not edit `src/lib/database.types.ts` by hand.
+
+Nothing applies migrations to the hosted project automatically; see [Database changes before a merge](#database-changes-before-a-merge).
 
 ### Using a cloud Supabase project instead
 
@@ -126,15 +144,25 @@ For the hosted project, set the production Site URL to `https://pethealth.parcha
 
 ### Auth routes
 
-| Route                 | Description                                                             |
-| --------------------- | ----------------------------------------------------------------------- |
-| `/auth/signin`        | Email/password sign-in form                                             |
-| `/auth/signup`        | Email/password sign-up form                                             |
-| `/auth/confirm-email` | Post-signup "check your inbox" page                                     |
-| `/auth/confirm`      | Confirmation page; a user click submits the one-time token for verification |
-| `/dashboard`          | Example protected page (redirects to `/auth/signin` if unauthenticated) |
+| Route                 | Description                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------ |
+| `/auth/signin`        | Email/password sign-in form                                                                |
+| `/auth/signup`        | Email/password sign-up form                                                                |
+| `/auth/confirm-email` | Post-signup "check your inbox" page                                                        |
+| `/auth/confirm`       | Confirmation page; a user click submits the one-time token for verification                |
+| `/dashboard`          | The signed-in user's dogs (redirects to `/auth/signin` if unauthenticated)                 |
+| `/offline`            | Public page without account data, shown by the service worker when a page cannot be loaded |
 
 Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_ROUTES` array there to require authentication.
+
+## Dogs, offline use and installation
+
+- **Dogs:** `/dashboard` lists the signed-in user's dogs, which can be added, edited and permanently removed. The browser never talks to Supabase: it calls the JSON routes under `/api/dogs`, which use the user's session. A save based on outdated data is refused, and the current data is loaded.
+- **On-device copy:** after each successful check with the server, the active account's dogs are saved in `localStorage` by `src/lib/dog-cache.ts`, the only module that handles private data on the device. While a check fails, the saved dogs stay readable with the time of the last refresh, and changes are blocked. Nothing is queued for later.
+- **Signing out** removes the dogs from the device at once. Without a connection, the server session is ended on the next connected visit, before anyone can sign in.
+- **Service worker:** `npm run build` writes `dist/client/sw.js` from `src/service-worker/sw.js`, with a new build ID and the list of files in `_astro` and `icons`. It stores only those files and `/offline`, never API responses or signed-in pages. Pages are loaded from the network first; `/offline` replaces them after a network failure, a 5xx response or 5 seconds without a response. A new version takes over once all pages using the old one are closed.
+- **Development:** `npm run dev` has no service worker. To try offline opening, build the app, start Wrangler as described in [Smoke test](#smoke-test), open the app once, and then stop Wrangler.
+- **Installation:** Chromium browsers, including Chrome on Android, can install the app. When the browser offers it, the home screen shows a card with an install button, until the app is installed or the card is dismissed. Behavior on iPhone, including installation and offline opening, has not been verified, and the app gives no iPhone instructions.
 
 ## Deployment
 
@@ -149,11 +177,11 @@ The production release path is Cloudflare Workers Builds after a protected PR up
 - Install Node `22.14.0`, npm, Git, and Docker Desktop; start Docker and run `npm ci`, `npx wrangler --version`, and `npx supabase --version` locally. Authenticate Wrangler privately with `npx wrangler login` and verify the account with `npx wrangler whoami`. Local Wrangler authentication, Cloudflare Builds credentials, and runtime secrets are separate; use narrowly scoped credentials and never place tokens in the repository or chat.
 - Add the hosted Project URL and anon/publishable key as encrypted runtime secrets on each Worker. `APP_ORIGIN` is a server-only variable configured separately for each Worker in `wrangler.jsonc`; local `.env` and `.dev.vars` must use local credentials and the local origin. Verify `.env` and `.dev.vars` are ignored by Git.
 - Install the Cloudflare Workers & Pages GitHub App with access to this repository only. Configure production Builds for the repository root, `master`, Node `22.14.0`, `npm run build`, and `npx wrangler deploy`; disable Preview Builds. Obtain explicit owner approval before merging a PR to `master`, since that triggers a production deploy.
-- The release path is feature branch → PR → protected `master` merge → Cloudflare production build/deploy. Run lint, `astro check`, and local smoke checks manually before merge. This plan adds no independent review or automatic lint/type-check/smoke gates; Cloudflare's build must succeed. Keep preview manual and deploy only reviewed, trusted code. Preview shares production users and data; use owned disposable accounts and no destructive tests.
+- The release path is feature branch → PR → protected `master` merge → Cloudflare production build/deploy. Run lint, `astro check`, and the local smoke, access and browser tests manually before merge, and apply any new migration first (see [Database changes before a merge](#database-changes-before-a-merge)). This plan adds no independent review or automatic lint/type-check/smoke gates; Cloudflare's build must succeed. Keep preview manual and deploy only reviewed, trusted code. Preview shares production users and data; use owned disposable accounts and no destructive tests.
 
 ### Manual verification and preview
 
-Before merging a trusted PR, run lint, type checking, and smoke tests manually. The plan does not add automated lint, type-check, smoke-test, or independent-review merge gates; Cloudflare's build must succeed for deployment.
+Before merging a trusted PR, run lint, type checking, and the smoke, access and browser tests manually. There are no automated lint, type-check, test, or independent-review merge gates; Cloudflare's build must succeed for deployment.
 
 ```powershell
 npm run lint
@@ -169,6 +197,8 @@ npm run smoke
 ```
 
 The smoke script creates users and must only target local Supabase. For confirmation testing, temporarily enable confirmation in local `supabase/config.toml`, use the local email inbox, verify that GET does not consume the link and the explicit confirmation POST does, test invalid/expired/reused links and cross-origin POST rejection, then restore the smoke baseline. Never run this script against hosted Supabase.
+
+Then run the [access and browser tests](#access-and-browser-tests).
 
 Manual preview build and deploy (PowerShell; verify the target and secret names first):
 
@@ -187,9 +217,24 @@ npm run build
 npx wrangler deploy --dry-run
 ```
 
+### Database changes before a merge
+
+Merging deploys the code but does not apply migrations, and preview and production share one hosted database. If a PR adds a migration, the owner applies it before deploying the preview or merging, after checking that the currently deployed version works with it. The owner links the Supabase CLI to the hosted project privately, then runs:
+
+```powershell
+npx supabase db push --dry-run
+npx supabase db push
+```
+
+Run the second command only if the first lists exactly the expected migrations. Never reset the hosted database or run `supabase config push`.
+
 ### Recovery and limitations
 
-If a production build is wrong, stop pushes and disable/disconnect production Builds first; confirm pending builds cannot redeploy. After human approval, inspect versions with `npx wrangler deployments list` and `npx wrangler versions list`, then use `npx wrangler rollback <version-id>`. Fix the source before reconnecting Builds. Worker rollback does not undo Supabase users, data, email, SMTP, or auth settings; restore those separately from the owner's recorded settings. For missing confirmation email, check sender-domain verification, SMTP delivery logs, provider quotas, and Supabase rate limits; only use an inbox you control. Pet profiles, vaccinations, sharing, and offline/PWA behavior are not implemented by this starter.
+If a production build is wrong, stop pushes and disable/disconnect production Builds first; confirm pending builds cannot redeploy. After human approval, inspect versions with `npx wrangler deployments list` and `npx wrangler versions list`, then use `npx wrangler rollback <version-id>`. Fix the source before reconnecting Builds. Worker rollback does not undo Supabase users, data, email, SMTP, or auth settings; restore those separately from the owner's recorded settings. For missing confirmation email, check sender-domain verification, SMTP delivery logs, provider quotas, and Supabase rate limits; only use an inbox you control.
+
+If a deployed service worker is faulty, rolling back the Worker is not enough: browsers keep the installed one. Deploy a replacement `sw.js` that deletes its storage and unregisters itself.
+
+Vaccinations and sharing are not implemented yet. Behavior on iPhone is unverified.
 
 ## Smoke test
 
@@ -222,11 +267,31 @@ npm run smoke
 
 Keep Wrangler in local mode; never run this check against a hosted or public Worker.
 
-> **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It is **not** a substitute for a real test suite. Once you build your own product on top of this starter, add proper tests (unit, integration, end-to-end) suited to your application.
+> **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It does not cover dogs or offline use; the access and browser tests below do. There is no unit test framework.
+
+## Access and browser tests
+
+Both need Docker and a running local Supabase with email confirmation disabled. They create accounts and dogs, so they refuse to run against anything but local addresses. Never point them at the hosted project or a public Worker.
+
+`npm run test:access` checks the database rules with two accounts and an anonymous visitor. With `BASE_URL` set to a running local app, it also checks the app's API:
+
+```powershell
+$env:BASE_URL = 'http://127.0.0.1:4321'
+npm run test:access
+```
+
+`npm run test:e2e` builds the app, serves it with Wrangler on port 4331 and tests it with Playwright: managing dogs, saved dogs, signing out, installation and opening offline. The build reads `.dev.vars`, which must point to local Supabase. Install the browser once:
+
+```powershell
+npx playwright install chromium
+npm run test:e2e
+```
+
+Local Supabase allows 30 sign-ins per 5 minutes, so wait a few minutes if repeated runs start failing at sign-in. Service workers are blocked in all browser tests except those for opening offline, because they hide requests from Playwright's `page.route()`.
 
 ## Continuous deployment
 
-Cloudflare Workers Builds is the sole automatic deployment path: a trusted PR merge updates protected `master`, then Cloudflare builds and deploys the production Worker. GitHub Actions is disabled, no Actions workflows are included, and lint, type-check, and smoke tests are run manually before merge.
+Cloudflare Workers Builds is the sole automatic deployment path: a trusted PR merge updates protected `master`, then Cloudflare builds and deploys the production Worker. GitHub Actions is disabled, no Actions workflows are included, lint, type-check, smoke, access and browser tests are run manually before merge, and new migrations are applied by the owner.
 
 ## License
 
