@@ -472,28 +472,28 @@ Expected data is a handful of dogs per account, so the list has no paging, and o
 
 #### Automated
 
-- [x] 1.1 The migration applies to local Supabase with `npx supabase migration up --local`, and `npm run db:types` leaves no uncommitted difference when run again.
-- [x] 1.2 `npm run test:access` passes: the owner can create, read, edit and remove a dog; an unrelated account and an anonymous visitor can do none of these with a known dog ID; no client can set `owner_id` or `version`.
-- [x] 1.3 `npm run test:access` exits with an error and creates nothing when given a non-loopback Supabase URL.
-- [x] 1.4 `npm run lint`, `npx astro check` and `npm run build` pass after Phase 1.
+- [x] 1.1 The migration applies to local Supabase with `npx supabase migration up --local`, and `npm run db:types` leaves no uncommitted difference when run again. — 05f3f49
+- [x] 1.2 `npm run test:access` passes: the owner can create, read, edit and remove a dog; an unrelated account and an anonymous visitor can do none of these with a known dog ID; no client can set `owner_id` or `version`. — 05f3f49
+- [x] 1.3 `npm run test:access` exits with an error and creates nothing when given a non-loopback Supabase URL. — 05f3f49
+- [x] 1.4 `npm run lint`, `npx astro check` and `npm run build` pass after Phase 1. — 05f3f49
 
 #### Manual
 
-- [x] 1.5 The `dogs` table in local Supabase Studio shows RLS enabled with four owner-only policies.
+- [x] 1.5 The `dogs` table in local Supabase Studio shows RLS enabled with four owner-only policies. — 05f3f49
 
 ### Phase 2: Dog API and Reliable Sign-in Checks
 
 #### Automated
 
-- [ ] 2.1 `npm run test:access` with `BASE_URL` passes for owner, unrelated-account and anonymous requests to every dog route.
-- [ ] 2.2 A stale `version` returns 409 with the current dog and changes nothing; repeating a create with the same `id` leaves exactly one dog.
-- [ ] 2.3 Validation accepts a name-only dog and a birth date of today in Poland just after local midnight, and rejects a blank name, an 81-character name, 30 February and a date two days ahead.
-- [ ] 2.4 With the app pointed at an unreachable local Supabase address and a session cookie present, `/dashboard` and `/api/dogs` return 503, not a sign-in redirect or 401.
-- [ ] 2.5 `npm run smoke`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 2.
+- [x] 2.1 `npm run test:access` with `BASE_URL` passes for owner, unrelated-account and anonymous requests to every dog route.
+- [x] 2.2 A stale `version` returns 409 with the current dog and changes nothing; repeating a create with the same `id` leaves exactly one dog.
+- [x] 2.3 Validation accepts a name-only dog and a birth date of today in Poland just after local midnight, and rejects a blank name, an 81-character name, 30 February and a date two days ahead.
+- [x] 2.4 With the app pointed at an unreachable local Supabase address and a session cookie present, `/dashboard` and `/api/dogs` return 503, not a sign-in redirect or 401.
+- [x] 2.5 `npm run smoke`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 2.
 
 #### Manual
 
-- [ ] 2.6 Stopping local Supabase while signed in shows the Polish "try again" page on `/dashboard`, and restarting it restores access without signing in again.
+- [x] 2.6 Stopping local Supabase while signed in shows the Polish "try again" page on `/dashboard`, and restarting it restores access without signing in again.
 
 ### Phase 3: Polish Dog Screens and App Identity
 

@@ -3,7 +3,7 @@ import type { AstroCookies } from "astro";
 import { SUPABASE_URL, SUPABASE_KEY } from "astro:env/server";
 import type { Database } from "@/lib/database.types";
 
-export function createClient(requestHeaders: Headers, cookies: AstroCookies) {
+export function createClient(requestHeaders: Headers, cookies: Pick<AstroCookies, "set">) {
   if (!SUPABASE_URL || !SUPABASE_KEY) {
     return null;
   }
@@ -20,3 +20,5 @@ export function createClient(requestHeaders: Headers, cookies: AstroCookies) {
     },
   });
 }
+
+export type SupabaseServerClient = NonNullable<ReturnType<typeof createClient>>;
