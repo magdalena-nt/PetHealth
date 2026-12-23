@@ -10,7 +10,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   context.locals.supabase = supabase;
 
   if (!PROTECTED_ROUTES.some((route) => context.url.pathname.startsWith(route))) {
-    return next();
+    const publicResponse = await next();
+    // Pages depend on the sign-in, and one confirmed as signed out erases the dogs saved on the device. A stored copy
+    // of it, opened later by the Back button, must not do that to someone who has signed in since.
+    if (!publicResponse.headers.has("Cache-Control")) publicResponse.headers.set("Cache-Control", "no-store");
+    return publicResponse;
   }
 
   let response: Response;

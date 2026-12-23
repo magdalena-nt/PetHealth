@@ -1,20 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RefreshCw } from "lucide-react";
 import { ServerError } from "@/components/auth/ServerError";
-import { type Account, goToSignIn, loadDogs } from "@/components/dogs/api";
 import { DogForm } from "@/components/dogs/DogForm";
 import { DogList, type ListFocus } from "@/components/dogs/DogList";
+import { type DogsState, DogSync } from "@/components/dogs/dog-sync";
+import { OfflineBar } from "@/components/dogs/OfflineBar";
+import { PendingLabel } from "@/components/dogs/PendingLabel";
 import { RemoveDogDialog } from "@/components/dogs/RemoveDogDialog";
 import { Button } from "@/components/ui/button";
-import { type Dog, compareDogs } from "@/lib/dogs";
+import type { Dog } from "@/lib/dogs";
 
 interface Props {
   /** The account the server confirmed when it rendered the page. */
-  accountId: string;
+  accountId?: string;
 }
 
-type Data = { status: "loading" | "failed" } | { status: "ready"; account: Account; dogs: Dog[] };
 type View = { name: "list"; focus: ListFocus } | { name: "form"; dog: Dog | null };
+
+// Explains the disabled controls to screen readers.
+const CONNECTION_ID = "connection-state";
 
 function headingFor(view: View): string {
   if (view.name === "list") return "Twoje psy";
@@ -22,57 +26,42 @@ function headingFor(view: View): string {
 }
 
 export default function DogsApp({ accountId }: Props) {
+  const [sync] = useState(() => new DogSync(accountId));
+  const state = useSyncExternalStore(sync.subscribe, sync.getState, sync.getServerState);
+  useEffect(() => sync.start(), [sync]);
+
+  return (
+    <div hidden={state.isConcealed}>
+      {/* The key drops an open form or dialog, with everything typed in it, when the account's data is cleared. */}
+      <DogsScreen key={state.generation} sync={sync} state={state} />
+    </div>
+  );
+}
+
+function DogsScreen({ sync, state }: { sync: DogSync; state: DogsState }) {
+  const { content, generation, isRefreshing } = state;
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [data, setData] = useState<Data>({ status: "loading" });
-  const [refreshes, setRefreshes] = useState(0);
   const [view, setView] = useState<View>({ name: "list", focus: null });
   const [removing, setRemoving] = useState<Dog | null>(null);
   const [notice, setNotice] = useState("");
 
-  useEffect(() => {
-    let outdated = false;
-    void loadDogs().then((result) => {
-      if (outdated) return;
-      if (result.kind === "signed_out") {
-        goToSignIn();
-      } else if (result.kind === "failed") {
-        // Dogs that were already loaded stay on screen.
-        setData((current) => (current.status === "ready" ? current : { status: "failed" }));
-      } else if (result.account.id !== accountId) {
-        // Another account signed in from another tab since this page was rendered.
-        window.location.reload();
-      } else {
-        setData({ status: "ready", account: result.account, dogs: result.dogs.sort(compareDogs) });
-      }
-    });
-    return () => {
-      outdated = true;
-    };
-  }, [accountId, refreshes]);
+  const connection = content.status === "ready" ? content.connection : null;
+  const canChange = connection === "online";
+  const blockedBy = canChange ? undefined : CONNECTION_ID;
 
-  /** Loads the list again and ignores a load still in flight, which may predate the latest change. */
-  function refresh() {
-    setRefreshes((count) => count + 1);
+  const [previousConnection, setPreviousConnection] = useState(connection);
+  if (connection !== previousConnection) {
+    setPreviousConnection(connection);
+    if (connection === "offline") setNotice("");
+    else if (previousConnection === "offline" && canChange) setNotice("Połączenie wróciło. Dane są aktualne.");
   }
 
-  function retry() {
-    setData({ status: "loading" });
-    refresh();
+  function store(dog: Dog): boolean {
+    return sync.change(generation, (dogs) => [...dogs.filter(({ id }) => id !== dog.id), dog]);
   }
 
-  function changeDogs(change: (dogs: Dog[]) => Dog[]) {
-    setData((current) =>
-      current.status === "ready" ? { ...current, dogs: change(current.dogs).sort(compareDogs) } : current,
-    );
-    refresh();
-  }
-
-  function store(dog: Dog) {
-    changeDogs((dogs) => [...dogs.filter(({ id }) => id !== dog.id), dog]);
-  }
-
-  function forget(dog: Dog) {
-    changeDogs((dogs) => dogs.filter(({ id }) => id !== dog.id));
+  function forget(dog: Dog): boolean {
+    return sync.change(generation, (dogs) => dogs.filter(({ id }) => id !== dog.id));
   }
 
   function openForm(dog: Dog | null) {
@@ -81,33 +70,43 @@ export default function DogsApp({ accountId }: Props) {
   }
 
   function handleSaved(dog: Dog) {
-    store(dog);
+    if (!store(dog)) return;
     setNotice(`Zapisano profil psa ${dog.name}.`);
     setView({ name: "list", focus: { on: "edit", dogId: dog.id } });
   }
 
   function handleChangedElsewhere(dog: Dog) {
-    store(dog);
-    setView({ name: "form", dog });
+    if (store(dog)) setView({ name: "form", dog });
   }
 
   function handleMissing(dog: Dog) {
-    forget(dog);
+    if (!forget(dog)) return;
     setNotice(`Profil psa ${dog.name} już nie istnieje. Lista jest aktualna.`);
     setView({ name: "list", focus: { on: "add" } });
   }
 
   function handleCancel(dog: Dog | null) {
     // A save that seemed to fail may still have reached the server.
-    refresh();
+    sync.refresh();
     setView({ name: "list", focus: dog ? { on: "edit", dogId: dog.id } : { on: "add" } });
   }
 
   function handleRemoved(dog: Dog) {
-    forget(dog);
+    if (!forget(dog)) return;
     setRemoving(null);
     setNotice(`Usunięto profil psa ${dog.name}.`);
     headingRef.current?.focus();
+  }
+
+  function handleSignedOut() {
+    // A late answer about a session that has already ended says nothing about the current one.
+    if (sync.isCurrent(generation)) sync.endSession();
+  }
+
+  function statusText(): string {
+    if (content.status === "loading") return "Wczytywanie…";
+    if (connection === "checking") return "Sprawdzamy, czy dane są aktualne…";
+    return notice;
   }
 
   return (
@@ -115,39 +114,50 @@ export default function DogsApp({ accountId }: Props) {
       <h1 ref={headingRef} tabIndex={-1} className="mb-4 text-3xl font-bold outline-none">
         {headingFor(view)}
       </h1>
-      <p role="status" className="mb-4 text-sm wrap-anywhere text-blue-100/80 empty:hidden">
-        {data.status === "loading" ? "Wczytywanie…" : notice}
-      </p>
+      <div id={CONNECTION_ID} role="status" className="mb-4 text-sm wrap-anywhere text-blue-100/80 empty:sr-only">
+        {statusText()}
+        {content.status === "ready" && connection === "offline" && (
+          <OfflineBar refreshedAt={content.refreshedAt} isRefreshing={isRefreshing} onRetry={sync.refresh} />
+        )}
+      </div>
 
-      {data.status === "failed" && (
+      {content.status === "failed" && (
         <div className="space-y-4">
           <ServerError message="Nie udało się wczytać psów. Sprawdź połączenie i spróbuj ponownie." />
           <Button
             type="button"
-            className="h-11 w-full rounded-lg bg-purple-600 text-white hover:bg-purple-500"
-            onClick={retry}
+            aria-disabled={isRefreshing}
+            className="h-11 w-full rounded-lg bg-purple-600 text-white hover:bg-purple-500 aria-disabled:opacity-50"
+            onClick={() => {
+              if (!isRefreshing) sync.refresh();
+            }}
           >
-            <RefreshCw />
-            Spróbuj ponownie
+            <PendingLabel pending={isRefreshing} pendingText="Wczytywanie…" icon={<RefreshCw />}>
+              Spróbuj ponownie
+            </PendingLabel>
           </Button>
         </div>
       )}
 
-      {data.status === "ready" && view.name === "form" && (
+      {content.status === "ready" && view.name === "form" && (
         <DogForm
           dog={view.dog}
+          blockedBy={blockedBy}
           onSaved={handleSaved}
           onChangedElsewhere={handleChangedElsewhere}
           onMissing={handleMissing}
+          onFailed={sync.refresh}
+          onSignedOut={handleSignedOut}
           onCancel={handleCancel}
         />
       )}
 
-      {data.status === "ready" && view.name === "list" && (
+      {content.status === "ready" && view.name === "list" && (
         <>
           <DogList
-            dogs={data.dogs}
+            dogs={content.dogs}
             focus={view.focus}
+            blockedBy={blockedBy}
             onAdd={() => {
               openForm(null);
             }}
@@ -157,20 +167,23 @@ export default function DogsApp({ accountId }: Props) {
               setRemoving(dog);
             }}
           />
-          {data.account.email && (
-            <p className="mt-6 text-center text-xs break-all text-blue-100/60">Konto: {data.account.email}</p>
+          {content.account.email && (
+            <p className="mt-6 text-center text-xs break-all text-blue-100/60">Konto: {content.account.email}</p>
           )}
         </>
       )}
 
-      {removing && (
+      {removing && content.status === "ready" && (
         <RemoveDogDialog
           dog={removing}
+          isOffline={!canChange}
           onRemoved={handleRemoved}
+          onFailed={sync.refresh}
+          onSignedOut={handleSignedOut}
           onCancel={() => {
             setRemoving(null);
             // A removal that seemed to fail may still have reached the server.
-            refresh();
+            sync.refresh();
           }}
         />
       )}

@@ -1,0 +1,32 @@
+---
+// Kept in a template on every page, so that it can replace the page without a connection. See src/lib/sign-out.ts.
+---
+
+<template data-signed-out-template>
+  <main data-signed-out-screen class="bg-cosmic flex min-h-screen items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl border border-white/10 bg-white/10 p-8 text-center text-white backdrop-blur-xl">
+      <h1
+        tabindex="-1"
+        class="mb-3 bg-gradient-to-r from-blue-200 to-purple-200 bg-clip-text text-2xl font-bold text-transparent outline-none"
+      >
+        Wylogowano na tym urządzeniu
+      </h1>
+      <div role="status" class="text-blue-100/80">
+        <p data-sign-out-state="pending">Kończymy wylogowanie…</p>
+        <p data-sign-out-state="waiting" hidden>
+          Zapisane dane zostały stąd usunięte. Nie mamy teraz połączenia z Pet Health, więc dokończymy wylogowanie, gdy
+          tylko wróci.
+        </p>
+      </div>
+      <button
+        type="button"
+        hidden
+        data-sign-out-state="waiting"
+        data-sign-out-retry
+        class="mt-6 h-11 rounded-lg border border-white/20 bg-white/10 px-4 text-sm transition-colors hover:bg-white/20"
+      >
+        Spróbuj ponownie
+      </button>
+    </div>
+  </main>
+</template>

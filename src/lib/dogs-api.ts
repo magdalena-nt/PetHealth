@@ -63,11 +63,14 @@ export async function findDog(supabase: SupabaseServerClient, id: string): Promi
   return unwrap(await supabase.from("dogs").select(DOG_COLUMNS).eq("id", id).maybeSingle());
 }
 
+export function hasJsonType(request: Request): boolean {
+  return request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() === "application/json";
+}
+
 /** Returns the body's fields, or null when the body is not JSON. */
 export async function readJsonBody(request: Request): Promise<Record<string, unknown> | null> {
   // Requiring this type also forces a cross-origin preflight, which these routes never approve.
-  const mediaType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
-  if (mediaType !== "application/json") return null;
+  if (!hasJsonType(request)) return null;
   try {
     const body: unknown = await request.json();
     return typeof body === "object" && body !== null ? { ...body } : {};

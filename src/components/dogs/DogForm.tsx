@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Cake, Dog as DogIcon, PawPrint, Save } from "lucide-react";
 import { FormField } from "@/components/auth/FormField";
 import { ServerError } from "@/components/auth/ServerError";
-import { createDog, goToSignIn, updateDog } from "@/components/dogs/api";
+import { createDog, updateDog } from "@/components/dogs/api";
 import { PendingLabel } from "@/components/dogs/PendingLabel";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,10 +45,14 @@ type FormValues = Record<keyof DogValues, string>;
 interface DogFormProps {
   /** The dog to edit, or null to add one. */
   dog: Dog | null;
+  /** The id of the text explaining why nothing can be saved now, if so. The typed values stay. */
+  blockedBy: string | undefined;
   onSaved: (dog: Dog) => void;
   /** The server's current version of the dog turned out to differ from the one in the list. */
   onChangedElsewhere: (dog: Dog) => void;
   onMissing: (dog: Dog) => void;
+  onFailed: () => void;
+  onSignedOut: () => void;
   onCancel: (dog: Dog | null) => void;
 }
 
@@ -74,7 +78,16 @@ function focusFirstInvalid(form: HTMLFormElement, errors: DogFieldErrors) {
   if (input instanceof HTMLInputElement) input.focus();
 }
 
-export function DogForm({ dog, onSaved, onChangedElsewhere, onMissing, onCancel }: DogFormProps) {
+export function DogForm({
+  dog,
+  blockedBy,
+  onSaved,
+  onChangedElsewhere,
+  onMissing,
+  onFailed,
+  onSignedOut,
+  onCancel,
+}: DogFormProps) {
   // The stored dog this form edits. A create whose id turns out to be stored already becomes an edit.
   const [stored, setStored] = useState(dog);
   // Kept until the create succeeds, so that a retry after a lost response cannot add a second dog.
@@ -96,7 +109,7 @@ export function DogForm({ dog, onSaved, onChangedElsewhere, onMissing, onCancel 
 
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || blockedBy) return;
 
     const form = event.currentTarget;
     const parsed = parseDog(values, localToday());
@@ -115,7 +128,7 @@ export function DogForm({ dog, onSaved, onChangedElsewhere, onMissing, onCancel 
     setPending(true);
     const result = await (stored ? updateDog(stored, parsed.values) : createDog(newId, parsed.values));
     if (result.kind === "signed_out") {
-      goToSignIn();
+      onSignedOut();
       return;
     }
     setPending(false);
@@ -137,6 +150,8 @@ export function DogForm({ dog, onSaved, onChangedElsewhere, onMissing, onCancel 
       // The id belongs to a dog this account cannot see, so no earlier attempt of this form stored one.
       if (result.kind === "id_taken") setNewId(crypto.randomUUID());
       setMessage(SAVE_FAILED);
+      // Finds out whether the connection is gone, which blocks further attempts until it returns.
+      if (result.kind === "failed") onFailed();
     }
   }
 
@@ -197,7 +212,8 @@ export function DogForm({ dog, onSaved, onChangedElsewhere, onMissing, onCancel 
         </Button>
         <Button
           type="submit"
-          aria-disabled={pending}
+          aria-disabled={pending || Boolean(blockedBy)}
+          aria-describedby={blockedBy}
           className="h-11 flex-1 rounded-lg bg-purple-600 text-white hover:bg-purple-500 aria-disabled:opacity-50"
         >
           <PendingLabel pending={pending} pendingText="Zapisywanie…" icon={<Save />}>

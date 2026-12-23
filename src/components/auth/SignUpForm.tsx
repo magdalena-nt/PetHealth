@@ -4,6 +4,9 @@ import { FormField } from "@/components/auth/FormField";
 import { PasswordToggle } from "@/components/auth/PasswordToggle";
 import { SubmitButton } from "@/components/auth/SubmitButton";
 import { ServerError } from "@/components/auth/ServerError";
+import { SignOutNotice } from "@/components/auth/SignOutNotice";
+import { useSignOutGate } from "@/components/auth/useSignOutGate";
+import { clearBeforeSignIn } from "@/lib/dog-cache";
 
 const MIN_PASSWORD_LENGTH = 6;
 
@@ -18,6 +21,8 @@ export default function SignUpForm({ serverError }: Props) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string; confirmPassword?: string }>({});
+
+  const gate = useSignOutGate();
 
   function validate() {
     const next: typeof errors = {};
@@ -49,7 +54,7 @@ export default function SignUpForm({ serverError }: Props) {
   }
 
   function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
-    if (!validate()) {
+    if (!validate() || !clearBeforeSignIn()) {
       e.preventDefault();
     }
   }
@@ -125,8 +130,9 @@ export default function SignUpForm({ serverError }: Props) {
       />
 
       <ServerError message={serverError} />
+      <SignOutNotice gate={gate} />
 
-      <SubmitButton pendingText="Tworzenie konta…" icon={<UserPlus className="size-4" />}>
+      <SubmitButton disabled={gate !== "open"} pendingText="Tworzenie konta…" icon={<UserPlus className="size-4" />}>
         Załóż konto
       </SubmitButton>
     </form>

@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { ServerError } from "@/components/auth/ServerError";
-import { goToSignIn, removeDog } from "@/components/dogs/api";
+import { removeDog } from "@/components/dogs/api";
 import { PendingLabel } from "@/components/dogs/PendingLabel";
 import { Button } from "@/components/ui/button";
 import type { Dog } from "@/lib/dogs";
 
 interface RemoveDogDialogProps {
   dog: Dog;
+  isOffline: boolean;
   onRemoved: (dog: Dog) => void;
+  onFailed: () => void;
+  onSignedOut: () => void;
   onCancel: () => void;
 }
 
-export function RemoveDogDialog({ dog, onRemoved, onCancel }: RemoveDogDialogProps) {
+export function RemoveDogDialog({ dog, isOffline, onRemoved, onFailed, onSignedOut, onCancel }: RemoveDogDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -24,17 +27,19 @@ export function RemoveDogDialog({ dog, onRemoved, onCancel }: RemoveDogDialogPro
   }, []);
 
   async function handleRemove() {
-    if (pending) return;
+    if (pending || isOffline) return;
     setError(null);
     setPending(true);
     const result = await removeDog(dog);
     if (result.kind === "signed_out") {
-      goToSignIn();
+      onSignedOut();
       return;
     }
     setPending(false);
     if (result.kind === "failed") {
       setError("Nie udało się usunąć psa. Spróbuj ponownie.");
+      // Finds out whether the connection is gone, which blocks further attempts until it returns.
+      onFailed();
       return;
     }
     // Close first: until then the page behind the dialog cannot receive the focus.
@@ -61,6 +66,9 @@ export function RemoveDogDialog({ dog, onRemoved, onCancel }: RemoveDogDialogPro
         Profil zniknie na zawsze. Tej operacji nie można cofnąć.
       </p>
       <ServerError message={error} />
+      <p id="remove-dog-offline" role="status" className="mt-2 text-sm text-amber-100 empty:hidden">
+        {isOffline && "Brak połączenia. Profil będzie można usunąć, gdy połączenie wróci."}
+      </p>
       <div className="mt-4 flex gap-3">
         <Button
           type="button"
@@ -74,7 +82,8 @@ export function RemoveDogDialog({ dog, onRemoved, onCancel }: RemoveDogDialogPro
         </Button>
         <Button
           type="button"
-          aria-disabled={pending}
+          aria-disabled={pending || isOffline}
+          aria-describedby={isOffline ? "remove-dog-offline" : undefined}
           className="h-11 flex-1 rounded-lg bg-red-700 text-white hover:bg-red-600 aria-disabled:opacity-50"
           onClick={handleRemove}
         >

@@ -4,7 +4,8 @@ import type { Dog } from "@/lib/dogs";
 
 const dateFormat = new Intl.DateTimeFormat("pl", { dateStyle: "long", timeZone: "UTC" });
 
-const secondaryButton = "h-11 flex-1 rounded-lg border border-white/20 bg-white/10 text-white hover:bg-white/20";
+const secondaryButton =
+  "h-11 flex-1 rounded-lg border border-white/20 bg-white/10 text-white hover:bg-white/20 aria-disabled:opacity-50";
 
 /** Which button gets the focus back when the list replaces a closed form. */
 export type ListFocus = { on: "add" } | { on: "edit"; dogId: string } | null;
@@ -12,13 +13,17 @@ export type ListFocus = { on: "add" } | { on: "edit"; dogId: string } | null;
 interface DogListProps {
   dogs: Dog[];
   focus: ListFocus;
+  /** The id of the text explaining why the dogs cannot be changed now, if so. */
+  blockedBy: string | undefined;
   onAdd: () => void;
   onEdit: (dog: Dog) => void;
   onRemove: (dog: Dog) => void;
 }
 
-export function DogList({ dogs, focus, onAdd, onEdit, onRemove }: DogListProps) {
+export function DogList({ dogs, focus, blockedBy, onAdd, onEdit, onRemove }: DogListProps) {
   const isEmpty = dogs.length === 0;
+  // aria-disabled instead of disabled: a disabled button would drop the keyboard focus and could not explain itself.
+  const blocked = { "aria-disabled": Boolean(blockedBy), "aria-describedby": blockedBy };
 
   return (
     <div className="space-y-4">
@@ -41,10 +46,11 @@ export function DogList({ dogs, focus, onAdd, onEdit, onRemove }: DogListProps) 
                 <Button
                   type="button"
                   className={secondaryButton}
+                  {...blocked}
                   aria-label={`Edytuj: ${dog.name}`}
                   autoFocus={focus?.on === "edit" && focus.dogId === dog.id}
                   onClick={() => {
-                    onEdit(dog);
+                    if (!blockedBy) onEdit(dog);
                   }}
                 >
                   <Pencil />
@@ -53,9 +59,10 @@ export function DogList({ dogs, focus, onAdd, onEdit, onRemove }: DogListProps) 
                 <Button
                   type="button"
                   className={secondaryButton}
+                  {...blocked}
                   aria-label={`Usuń: ${dog.name}`}
                   onClick={() => {
-                    onRemove(dog);
+                    if (!blockedBy) onRemove(dog);
                   }}
                 >
                   <Trash2 />
@@ -68,9 +75,12 @@ export function DogList({ dogs, focus, onAdd, onEdit, onRemove }: DogListProps) 
       )}
       <Button
         type="button"
-        className="h-11 w-full rounded-lg bg-purple-600 text-white hover:bg-purple-500"
+        className="h-11 w-full rounded-lg bg-purple-600 text-white hover:bg-purple-500 aria-disabled:opacity-50"
+        {...blocked}
         autoFocus={focus?.on === "add"}
-        onClick={onAdd}
+        onClick={() => {
+          if (!blockedBy) onAdd();
+        }}
       >
         <Plus />
         {isEmpty ? "Dodaj pierwszego psa" : "Dodaj psa"}

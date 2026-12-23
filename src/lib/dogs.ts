@@ -4,6 +4,11 @@ import type { Tables } from "@/lib/database.types";
 export type Dog = Omit<Tables<"dogs">, "owner_id">;
 export type DogValues = Pick<Dog, "name" | "breed" | "birth_date">;
 
+export interface Account {
+  id: string;
+  email?: string;
+}
+
 export type DogFieldError = "required" | "too_long" | "invalid" | "too_early" | "in_future";
 export type DogFieldErrors = Partial<Record<keyof DogValues, DogFieldError>>;
 
@@ -11,6 +16,33 @@ export type ParsedDog = { values: DogValues; errors: null } | { values: null; er
 
 export const MAX_TEXT_LENGTH = 80;
 export const EARLIEST_BIRTH_DATE = "1980-01-01";
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isTextOrNull(value: unknown): value is string | null {
+  return value === null || typeof value === "string";
+}
+
+export function isDog(value: unknown): value is Dog {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.name === "string" &&
+    isTextOrNull(value.breed) &&
+    isTextOrNull(value.birth_date) &&
+    typeof value.version === "number" &&
+    typeof value.created_at === "string" &&
+    typeof value.updated_at === "string"
+  );
+}
+
+export function isAccount(value: unknown): value is Account {
+  return (
+    isRecord(value) && typeof value.id === "string" && (value.email === undefined || typeof value.email === "string")
+  );
+}
 
 type ParsedField = { value: string | null; error?: undefined } | { value?: undefined; error: DogFieldError };
 

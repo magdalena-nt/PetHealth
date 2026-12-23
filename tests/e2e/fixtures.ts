@@ -37,10 +37,17 @@ export class ServerDogs {
     return ((await response.json()) as { dogs: Dog[] }).dogs;
   }
 
+  async edit({ id, name, breed, birth_date, version }: Dog, changes: Partial<DogValues>) {
+    const data = { name, breed, birth_date, version, ...changes };
+    const response = await this.#request.patch(`/api/dogs/${id}`, { data });
+    expect(response.status()).toBe(200);
+  }
+
   async remove(id: string) {
     // Without a body the app's cross-site check requires an origin.
     const response = await this.#request.delete(`/api/dogs/${id}`, { headers: { Origin: APP_URL } });
     expect([204, 404]).toContain(response.status());
+    this.#createdIds.delete(id);
   }
 
   async removeCreated() {
@@ -69,8 +76,8 @@ export const test = base.extend<{ serverDogs: ServerDogs }>({
 
 export async function openDogs(page: Page) {
   await page.goto("/dashboard");
-  // Shown only after the list has loaded.
-  await expect(addButton(page)).toBeVisible();
+  // Enabled only after the server has confirmed the list; saved dogs may show earlier.
+  await expect(addButton(page)).toBeEnabled();
 }
 
 export function addButton(page: Page): Locator {
@@ -92,3 +99,13 @@ export async function openEditForm(page: Page, name: string) {
 }
 
 export { expect };
+
+/** Everything the app has stored on the device, as text. */
+export function deviceData(page: Page): Promise<string> {
+  return page.evaluate(() => JSON.stringify(localStorage));
+}
+
+/** Makes the page check the server again, as when the person returns to the app. */
+export async function returnToApp(page: Page) {
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+}

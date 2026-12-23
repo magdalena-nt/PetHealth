@@ -499,31 +499,31 @@ Expected data is a handful of dogs per account, so the list has no paging, and o
 
 #### Automated
 
-- [x] 3.1 `npm run test:e2e` covers adding a name-only dog, adding a full profile, editing, cancelling a removal and confirming a removal.
-- [x] 3.2 `npm run test:e2e` covers two open edit forms: the second save shows the changed-elsewhere message, keeps the first save's breed, and loads the current values.
-- [x] 3.3 `npm run test:e2e` confirms the order Ada, Azor, Luna, Łatka, and oldest-added first for two dogs with the same name.
-- [x] 3.4 `npm run test:e2e` confirms that a create retried after a lost response results in one dog, and that typed values survive a failed save.
-- [x] 3.5 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 3.
+- [x] 3.1 `npm run test:e2e` covers adding a name-only dog, adding a full profile, editing, cancelling a removal and confirming a removal. — 8856cf2
+- [x] 3.2 `npm run test:e2e` covers two open edit forms: the second save shows the changed-elsewhere message, keeps the first save's breed, and loads the current values. — 8856cf2
+- [x] 3.3 `npm run test:e2e` confirms the order Ada, Azor, Luna, Łatka, and oldest-added first for two dogs with the same name. — 8856cf2
+- [x] 3.4 `npm run test:e2e` confirms that a create retried after a lost response results in one dog, and that typed values survive a failed save. — 8856cf2
+- [x] 3.5 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 3. — 8856cf2
 
 #### Manual
 
-- [x] 3.6 The landing, sign-in, sign-up, confirmation and dog screens read naturally in Polish, including error messages, with no starter branding left.
-- [x] 3.7 The list, form and removal dialog are comfortable on a phone-sized screen and usable with only a keyboard.
+- [x] 3.6 The landing, sign-in, sign-up, confirmation and dog screens read naturally in Polish, including error messages, with no starter branding left. — 8856cf2
+- [x] 3.7 The list, form and removal dialog are comfortable on a phone-sized screen and usable with only a keyboard. — 8856cf2
 
 ### Phase 4: Private On-device Copy and Sign-out
 
 #### Automated
 
-- [ ] 4.1 `npm run test:e2e` confirms that a change made on the server while disconnected appears after reconnection, and that a dog removed on the server disappears from the device.
-- [ ] 4.2 `npm run test:e2e` confirms that timeouts, 503 responses and an HTML response to `/api/dogs` keep the saved dogs and disable changes, while a 401 clears them.
-- [ ] 4.3 `npm run test:e2e` confirms that online sign-out clears the dogs in every open tab, and that neither the Back button nor a delayed refresh brings them back.
-- [ ] 4.4 `npm run test:e2e` confirms that offline sign-out hides and clears the dogs immediately, and that the next connected page load ends the server session before sign-in is possible.
-- [ ] 4.5 `npm run test:e2e` confirms that a pending sign-out for account A never signs out account B, and that switching accounts never shows A's dogs to B.
-- [ ] 4.6 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 4.
+- [x] 4.1 `npm run test:e2e` confirms that a change made on the server while disconnected appears after reconnection, and that a dog removed on the server disappears from the device.
+- [x] 4.2 `npm run test:e2e` confirms that timeouts, 503 responses and an HTML response to `/api/dogs` keep the saved dogs and disable changes, while a 401 clears them.
+- [x] 4.3 `npm run test:e2e` confirms that online sign-out clears the dogs in every open tab, and that neither the Back button nor a delayed refresh brings them back.
+- [x] 4.4 `npm run test:e2e` confirms that offline sign-out hides and clears the dogs immediately, and that the next connected page load ends the server session before sign-in is possible.
+- [x] 4.5 `npm run test:e2e` confirms that a pending sign-out for account A never signs out account B, and that switching accounts never shows A's dogs to B.
+- [x] 4.6 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 4.
 
 #### Manual
 
-- [ ] 4.7 With the network disabled in browser developer tools on an already open home screen, the offline bar shows a correct, understandable date and time, and the disabled controls make sense.
+- [x] 4.7 With the network disabled in browser developer tools on an already open home screen, the offline bar shows a correct, understandable date and time, and the disabled controls make sense.
 
 ### Phase 5: Installable App and Offline Opening
 

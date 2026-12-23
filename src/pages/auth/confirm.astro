@@ -28,7 +28,8 @@ const canConfirm = Boolean(tokenHash && tokenHash.length <= 2048 && !status);
             <input type="hidden" name="token_hash" value={tokenHash ?? ""} />
             <button
               type="submit"
-              class="rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm transition-colors hover:bg-white/20"
+              disabled
+              class="rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm transition-colors hover:bg-white/20 disabled:opacity-50"
             >
               Potwierdź adres e-mail
             </button>
@@ -54,12 +55,31 @@ const canConfirm = Boolean(tokenHash && tokenHash.length <= 2048 && !status);
 </Layout>
 
 <script>
+  import { clearBeforeSignIn, readPendingSignOut, subscribeToCache } from "@/lib/dog-cache";
+
   const form = document.querySelector<HTMLFormElement>("[data-confirmation-form]");
   const status = document.querySelector<HTMLElement>("[data-confirmation-status]");
 
+  const button = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+  // An earlier sign-out has to reach the server before anyone is signed in. The button starts disabled for that reason.
+  function updateGate() {
+    const isHeld = readPendingSignOut() !== null;
+    if (button) button.disabled = isHeld;
+    if (status) {
+      status.textContent = isHeld
+        ? "Najpierw musimy dokończyć poprzednie wylogowanie. Potrzebne jest do tego połączenie z internetem — potem przycisk odblokuje się sam."
+        : "";
+    }
+  }
+  updateGate();
+  subscribeToCache((change) => {
+    if (change.kind === "sign_out") updateGate();
+  });
+
   form?.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (!clearBeforeSignIn()) return;
     if (button) button.disabled = true;
     if (status) status.textContent = "Potwierdzamy adres e-mail…";
 

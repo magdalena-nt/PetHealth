@@ -6,7 +6,7 @@ import Layout from "@/layouts/Layout.astro";
 const { user } = Astro.locals;
 ---
 
-<Layout title="Twoje psy">
+<Layout title="Twoje psy" isPrivate>
   <div class="bg-cosmic min-h-screen p-4 text-white sm:p-8">
     <div class="mx-auto w-full max-w-xl">
       <header class="mb-6 flex items-center justify-between gap-4">
@@ -14,7 +14,7 @@ const { user } = Astro.locals;
           <img src="/icons/paw.svg" alt="" width="36" height="36" class="size-9" />
           Pet Health
         </a>
-        <form method="POST" action="/api/auth/signout">
+        <form method="POST" action="/api/auth/signout" data-sign-out>
           <button
             type="submit"
             class="h-11 rounded-lg border border-white/20 bg-white/10 px-4 text-sm transition-colors hover:bg-white/20"

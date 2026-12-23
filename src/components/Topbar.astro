@@ -10,7 +10,7 @@ const { authState, user } = Astro.locals;
         <a href="/dashboard" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
           Moje psy
         </a>
-        <form method="POST" action="/api/auth/signout">
+        <form method="POST" action="/api/auth/signout" data-sign-out>
           <button type="submit" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
             Wyloguj się
           </button>

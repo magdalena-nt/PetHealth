@@ -27,6 +27,28 @@ export async function checkUser(supabase: SupabaseServerClient): Promise<AuthChe
   }
 }
 
+/**
+ * Ends the user's sessions on all devices and removes this browser's cookies. Returns false, keeping the cookies for
+ * another attempt, unless the auth service confirms it.
+ */
+export async function endSession(supabase: SupabaseServerClient): Promise<boolean> {
+  try {
+    const { data, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError && !isSignedOut(sessionError)) return false;
+    if (data.session) {
+      // `auth.signOut()` alone would remove the cookies even when the service could not be reached, and the session,
+      // still valid elsewhere, could never be ended from here.
+      const { error } = await supabase.auth.admin.signOut(data.session.access_token, "global");
+      if (error && !isSignedOut(error)) return false;
+    }
+    // The sessions are over; this removes the cookies whatever the service answers.
+    await supabase.auth.signOut();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Checks the request's session without letting an outage delete its cookies. */
 export async function checkRequest(
   requestHeaders: Headers,
