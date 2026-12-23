@@ -477,74 +477,74 @@ Expected data is a handful of dogs per account, so the list has no paging, and o
 
 #### Automated
 
-- [x] 1.1 The migration applies to local Supabase with `npx supabase migration up --local`, and `npm run db:types` leaves no uncommitted difference when run again. — 05f3f49
-- [x] 1.2 `npm run test:access` passes: the owner can create, read, edit and remove a dog; an unrelated account and an anonymous visitor can do none of these with a known dog ID; no client can set `owner_id` or `version`. — 05f3f49
-- [x] 1.3 `npm run test:access` exits with an error and creates nothing when given a non-loopback Supabase URL. — 05f3f49
-- [x] 1.4 `npm run lint`, `npx astro check` and `npm run build` pass after Phase 1. — 05f3f49
+- [x] 1.1 The migration applies to local Supabase with `npx supabase migration up --local`, and `npm run db:types` leaves no uncommitted difference when run again. — dc9451f
+- [x] 1.2 `npm run test:access` passes: the owner can create, read, edit and remove a dog; an unrelated account and an anonymous visitor can do none of these with a known dog ID; no client can set `owner_id` or `version`. — dc9451f
+- [x] 1.3 `npm run test:access` exits with an error and creates nothing when given a non-loopback Supabase URL. — dc9451f
+- [x] 1.4 `npm run lint`, `npx astro check` and `npm run build` pass after Phase 1. — dc9451f
 
 #### Manual
 
-- [x] 1.5 The `dogs` table in local Supabase Studio shows RLS enabled with four owner-only policies. — 05f3f49
+- [x] 1.5 The `dogs` table in local Supabase Studio shows RLS enabled with four owner-only policies. — dc9451f
 
 ### Phase 2: Dog API and Reliable Sign-in Checks
 
 #### Automated
 
-- [x] 2.1 `npm run test:access` with `BASE_URL` passes for owner, unrelated-account and anonymous requests to every dog route. — e0f1129
-- [x] 2.2 A stale `version` returns 409 with the current dog and changes nothing; repeating a create with the same `id` leaves exactly one dog. — e0f1129
-- [x] 2.3 Validation accepts a name-only dog and a birth date of today in Poland just after local midnight, and rejects a blank name, an 81-character name, 30 February and a date two days ahead. — e0f1129
-- [x] 2.4 With the app pointed at an unreachable local Supabase address and a session cookie present, `/dashboard` and `/api/dogs` return 503, not a sign-in redirect or 401. — e0f1129
-- [x] 2.5 `npm run smoke`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 2. — e0f1129
+- [x] 2.1 `npm run test:access` with `BASE_URL` passes for owner, unrelated-account and anonymous requests to every dog route. — dc9451f
+- [x] 2.2 A stale `version` returns 409 with the current dog and changes nothing; repeating a create with the same `id` leaves exactly one dog. — dc9451f
+- [x] 2.3 Validation accepts a name-only dog and a birth date of today in Poland just after local midnight, and rejects a blank name, an 81-character name, 30 February and a date two days ahead. — dc9451f
+- [x] 2.4 With the app pointed at an unreachable local Supabase address and a session cookie present, `/dashboard` and `/api/dogs` return 503, not a sign-in redirect or 401. — dc9451f
+- [x] 2.5 `npm run smoke`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 2. — dc9451f
 
 #### Manual
 
-- [x] 2.6 Stopping local Supabase while signed in shows the Polish "try again" page on `/dashboard`, and restarting it restores access without signing in again. — e0f1129
+- [x] 2.6 Stopping local Supabase while signed in shows the Polish "try again" page on `/dashboard`, and restarting it restores access without signing in again. — dc9451f
 
 ### Phase 3: Polish Dog Screens and App Identity
 
 #### Automated
 
-- [x] 3.1 `npm run test:e2e` covers adding a name-only dog, adding a full profile, editing, cancelling a removal and confirming a removal. — 8856cf2
-- [x] 3.2 `npm run test:e2e` covers two open edit forms: the second save shows the changed-elsewhere message, keeps the first save's breed, and loads the current values. — 8856cf2
-- [x] 3.3 `npm run test:e2e` confirms the order Ada, Azor, Luna, Łatka, and oldest-added first for two dogs with the same name. — 8856cf2
-- [x] 3.4 `npm run test:e2e` confirms that a create retried after a lost response results in one dog, and that typed values survive a failed save. — 8856cf2
-- [x] 3.5 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 3. — 8856cf2
+- [x] 3.1 `npm run test:e2e` covers adding a name-only dog, adding a full profile, editing, cancelling a removal and confirming a removal. — dc9451f
+- [x] 3.2 `npm run test:e2e` covers two open edit forms: the second save shows the changed-elsewhere message, keeps the first save's breed, and loads the current values. — dc9451f
+- [x] 3.3 `npm run test:e2e` confirms the order Ada, Azor, Luna, Łatka, and oldest-added first for two dogs with the same name. — dc9451f
+- [x] 3.4 `npm run test:e2e` confirms that a create retried after a lost response results in one dog, and that typed values survive a failed save. — dc9451f
+- [x] 3.5 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 3. — dc9451f
 
 #### Manual
 
-- [x] 3.6 The landing, sign-in, sign-up, confirmation and dog screens read naturally in Polish, including error messages, with no starter branding left. — 8856cf2
-- [x] 3.7 The list, form and removal dialog are comfortable on a phone-sized screen and usable with only a keyboard. — 8856cf2
+- [x] 3.6 The landing, sign-in, sign-up, confirmation and dog screens read naturally in Polish, including error messages, with no starter branding left. — dc9451f
+- [x] 3.7 The list, form and removal dialog are comfortable on a phone-sized screen and usable with only a keyboard. — dc9451f
 
 ### Phase 4: Private On-device Copy and Sign-out
 
 #### Automated
 
-- [x] 4.1 `npm run test:e2e` confirms that a change made on the server while disconnected appears after reconnection, and that a dog removed on the server disappears from the device. — fc53ddf
-- [x] 4.2 `npm run test:e2e` confirms that timeouts, 503 responses and an HTML response to `/api/dogs` keep the saved dogs and disable changes, while a 401 clears them. — fc53ddf
-- [x] 4.3 `npm run test:e2e` confirms that online sign-out clears the dogs in every open tab, and that neither the Back button nor a delayed refresh brings them back. — fc53ddf
-- [x] 4.4 `npm run test:e2e` confirms that offline sign-out hides and clears the dogs immediately, and that the next connected page load ends the server session before sign-in is possible. — fc53ddf
-- [x] 4.5 `npm run test:e2e` confirms that a pending sign-out for account A never signs out account B, and that switching accounts never shows A's dogs to B. — fc53ddf
-- [x] 4.6 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 4. — fc53ddf
+- [x] 4.1 `npm run test:e2e` confirms that a change made on the server while disconnected appears after reconnection, and that a dog removed on the server disappears from the device. — dc9451f
+- [x] 4.2 `npm run test:e2e` confirms that timeouts, 503 responses and an HTML response to `/api/dogs` keep the saved dogs and disable changes, while a 401 clears them. — dc9451f
+- [x] 4.3 `npm run test:e2e` confirms that online sign-out clears the dogs in every open tab, and that neither the Back button nor a delayed refresh brings them back. — dc9451f
+- [x] 4.4 `npm run test:e2e` confirms that offline sign-out hides and clears the dogs immediately, and that the next connected page load ends the server session before sign-in is possible. — dc9451f
+- [x] 4.5 `npm run test:e2e` confirms that a pending sign-out for account A never signs out account B, and that switching accounts never shows A's dogs to B. — dc9451f
+- [x] 4.6 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 4. — dc9451f
 
 #### Manual
 
-- [x] 4.7 With the network disabled in browser developer tools on an already open home screen, the offline bar shows a correct, understandable date and time, and the disabled controls make sense. — fc53ddf
+- [x] 4.7 With the network disabled in browser developer tools on an already open home screen, the offline bar shows a correct, understandable date and time, and the disabled controls make sense. — dc9451f
 
 ### Phase 5: Installable App and Offline Opening
 
 #### Automated
 
-- [x] 5.1 `npm run build` writes `dist/client/sw.js` whose asset list matches the files in `dist/client/_astro` exactly. — 25e3641
-- [x] 5.2 `npm run test:e2e` confirms that after one online visit, with the local server stopped, opening `/dashboard` shows the saved dogs, the offline bar and disabled changes, and then recovers when the server returns. — 25e3641
-- [x] 5.3 `npm run test:e2e` confirms that opening the app with the server stopped shows no dogs after an online or offline sign-out, and none for a browser that never signed in. — 25e3641
-- [x] 5.4 `npm run test:e2e` confirms that service-worker storage contains only listed assets and `/offline`, with no API response, dashboard page, email or dog name. — 25e3641
-- [x] 5.5 `npm run test:e2e` confirms that a 503 or a navigation slower than 5 seconds opens the saved dogs instead of an error page. — 25e3641
-- [x] 5.6 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 5. — 25e3641
+- [x] 5.1 `npm run build` writes `dist/client/sw.js` whose asset list matches the files in `dist/client/_astro` exactly. — dc9451f
+- [x] 5.2 `npm run test:e2e` confirms that after one online visit, with the local server stopped, opening `/dashboard` shows the saved dogs, the offline bar and disabled changes, and then recovers when the server returns. — dc9451f
+- [x] 5.3 `npm run test:e2e` confirms that opening the app with the server stopped shows no dogs after an online or offline sign-out, and none for a browser that never signed in. — dc9451f
+- [x] 5.4 `npm run test:e2e` confirms that service-worker storage contains only listed assets and `/offline`, with no API response, dashboard page, email or dog name. — dc9451f
+- [x] 5.5 `npm run test:e2e` confirms that a 503 or a navigation slower than 5 seconds opens the saved dogs instead of an error page. — dc9451f
+- [x] 5.6 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 5. — dc9451f
 
 #### Manual
 
-- [x] 5.7 Chrome's Application panel reports the locally built app as installable, with correct name and icons. — 25e3641
-- [x] 5.8 The install card appears in Chrome, installs the app, and does not return after installation or dismissal. — 25e3641
+- [x] 5.7 Chrome's Application panel reports the locally built app as installable, with correct name and icons. — dc9451f
+- [x] 5.8 The install card appears in Chrome, installs the app, and does not return after installation or dismissal. — dc9451f
 
 ### Phase 6: Approved Hosted Rollout
 
