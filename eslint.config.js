@@ -78,7 +78,7 @@ const scriptsConfig = defineConfig({
 });
 
 const planningScriptsConfig = defineConfig({
-  files: [".junie/skills/10x-plan/scripts/metadata-guard{,.test}.mjs"],
+  files: [".{junie,claude}/skills/10x-plan/scripts/metadata-guard{,.test}.mjs"],
   extends: [tseslint.configs.disableTypeChecked],
   languageOptions: { globals: { Buffer: true, console: true, process: true, TextDecoder: true, URL: true } },
   rules: { "no-console": "off", "prettier/prettier": "off" },

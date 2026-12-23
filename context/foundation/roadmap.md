@@ -3,7 +3,7 @@ project: Pet Health PWA
 version: 1
 status: draft
 created: 2026-12-16
-updated: 2026-12-18
+updated: 2026-12-23
 prd_version: 1
 main_goal: speed
 top_blocker: capacity
@@ -43,7 +43,7 @@ Here, "north star" means the smallest end-to-end user flow that proves the produ
 | ---- | --------------------------------- | -------------------------------------------------------------- | ------------- | --------------------------------------------- | -------- |
 | F-01 | pet-data-access-offline-contract  | (foundation) establish minimal privacy and offline expectations | —             | Access Control; NFRs: privacy, offline         | done |
 | S-01 | complete-account-access           | register and sign in to a protected home                       | —             | US-01, FR-001                                 | done |
-| S-02 | manage-dog-profile                | manage a private dog profile in an installable, offline-capable PWA | F-01, S-01 | US-02, FR-002, NFRs: PWA installability, privacy, offline data/sync | proposed |
+| S-02 | manage-dog-profile                | manage a private dog profile in an installable, offline-capable PWA | F-01, S-01 | US-02, FR-002, NFRs: PWA installability, privacy, offline data/sync | in-progress |
 | S-03 | record-vaccination-reminder       | record a vaccination and see its upcoming reminder              | F-01, S-02   | US-03, FR-003, FR-004, Business Logic         | proposed |
 | S-04 | share-dog-access                  | invite another user to a selected dog                           | F-01, S-01, S-02 | FR-005, Access Control                    | blocked  |
 
@@ -106,7 +106,7 @@ What's already in place in the codebase as of `2026-12-16` (auto-researched + us
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Keep this slice focused on dog profiles while establishing the first real offline data path; vaccination and sharing behavior remain in their own slices.
-- **Status:** proposed
+- **Status:** in-progress
 
 ### S-03: Record a vaccination and see its reminder
 
