@@ -18,8 +18,9 @@ async function storeBuild() {
   const storage = await caches.open(STORAGE_NAME);
   const page = await fetch(toRequest(OFFLINE_PAGE));
   const usedAssets = (await page.clone().text()).match(/\/_astro\/[^"'\s)&?]+/g) ?? [];
-  // During a deployment the server may still answer with the page of another build, whose files are not stored.
-  if (!page.ok || !usedAssets.every((path) => BUILD.assets.includes(path))) {
+  // During a deployment the server may still answer with the page of another build, whose files are not stored. A page
+  // without any build files is not the app's at all.
+  if (!page.ok || usedAssets.length === 0 || !usedAssets.every((path) => BUILD.assets.includes(path))) {
     throw new Error("The offline page is unavailable or belongs to another build.");
   }
   await storage.addAll(BUILD.assets.map(toRequest));

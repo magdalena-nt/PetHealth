@@ -156,10 +156,13 @@ test("leaves other pages to the browser, so that none is replaced by the dogs", 
 
 test("does not store an offline page of another build, and tries again later", async ({ app, page }) => {
   const isRegistered = () => page.evaluate(async () => Boolean(await navigator.serviceWorker.getRegistration()));
-  app.replaced.set("/offline", '<h1>Twoje psy</h1><script src="/_astro/DogsApp.other-build.js"></script>');
-  await page.goto(app.url("/"));
-  await page.evaluate(() => navigator.serviceWorker.register("/sw.js").catch(() => undefined));
-  await expect.poll(isRegistered).toBe(false);
+  const pages = ['<h1>Twoje psy</h1><script src="/_astro/DogsApp.other-build.js"></script>', "<h1>Not the app</h1>"];
+  for (const body of pages) {
+    app.replaced.set("/offline", body);
+    await page.goto(app.url("/"));
+    await page.evaluate(() => navigator.serviceWorker.register("/sw.js").catch(() => undefined));
+    await expect.poll(isRegistered).toBe(false);
+  }
 
   app.replaced.clear();
   await page.reload();

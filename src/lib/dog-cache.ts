@@ -22,6 +22,7 @@ const FORMAT_VERSION = 1;
 const RECORD_KEY = "pet-health.dogs";
 const GENERATION_KEY = "pet-health.generation";
 const SIGN_OUT_KEY = "pet-health.pending-sign-out";
+const SIGN_IN_KEY = "pet-health.sign-in";
 
 const listeners = new Set<Listener>();
 
@@ -89,8 +90,12 @@ export function readSavedDogs(): SavedDogs | null {
   return saved;
 }
 
-/** Replaces the saved dogs, unless they were cleared after `generation` was read or their account is signing out. */
+/**
+ * Replaces the saved dogs, unless they were cleared after `generation` was read, their account is signing out or someone
+ * is signing in.
+ */
 export function saveDogs(generation: number, { account, dogs, refreshedAt }: SavedDogs) {
+  if (read(SIGN_IN_KEY) !== null) return;
   if (generation !== readGeneration() || readPendingSignOut() === account.id) return;
   const record = { version: FORMAT_VERSION, generation, account, dogs, refreshedAt };
   // When there is no room for the new copy, the old one must not survive: it may hold dogs that are gone.
@@ -132,8 +137,18 @@ export function finishSignOut(accountId: string) {
  */
 export function clearBeforeSignIn(): boolean {
   if (readPendingSignOut()) return false;
+  // Until the server answers, other tabs still get the old account's dogs. Written first, as clearing makes them ask.
+  write(SIGN_IN_KEY, "1");
   clearSavedDogs();
   return true;
+}
+
+/** Call on a page for which the server confirmed who is signed in, if anyone. Allows saving dogs again. */
+export function finishSignIn() {
+  if (read(SIGN_IN_KEY) === null) return;
+  // Voids the answers that other tabs requested as the old account. Before the removal, so that none slips in between.
+  clearSavedDogs();
+  remove(SIGN_IN_KEY);
 }
 
 function handleStorage({ key, newValue }: StorageEvent) {

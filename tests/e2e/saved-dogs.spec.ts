@@ -105,6 +105,19 @@ test("treats a timeout as a failed check, shows the data's age and retries by it
   await expect(addButton(page)).toBeEnabled();
 });
 
+test("keeps the retry button out of the status, and moves the focus when it disappears", async ({ page }) => {
+  await openDogs(page);
+  await page.route("**/api/dogs", (route) => route.abort());
+  await returnToApp(page);
+  await expect(offlineBar(page)).toBeVisible();
+  await expect(page.getByRole("status").getByRole("button")).toHaveCount(0);
+
+  await page.unroute("**/api/dogs");
+  await page.getByRole("button", { name: "Spróbuj ponownie" }).click();
+  await expect(offlineBar(page)).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Twoje psy" })).toBeFocused();
+});
+
 test("keeps typed values while disconnected, and saves them afterwards", async ({ context, page, serverDogs }) => {
   const { name } = await serverDogs.create({ name: unique("Burek") });
   await openDogs(page);

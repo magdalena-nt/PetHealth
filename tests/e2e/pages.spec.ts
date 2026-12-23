@@ -25,4 +25,14 @@ test.describe("signed out", () => {
     await page.goto("/auth/signup?error=Raw%20provider%20message");
     await expect(page.getByRole("alert")).toHaveText("Coś poszło nie tak. Spróbuj ponownie za chwilę.");
   });
+
+  test("a confirmation counts even if the page it leads to fails", async ({ page }) => {
+    await page.goto("/auth/confirm?token_hash=some-token");
+    // The endpoint's answer to a valid link, leading to a page with an error status.
+    await page.route("**/api/auth/confirm", (route) =>
+      route.fulfill({ status: 303, headers: { Location: "/no-such-page" } }),
+    );
+    await page.getByRole("button", { name: "Potwierdź adres e-mail" }).click();
+    await expect(page).toHaveURL("/no-such-page");
+  });
 });
