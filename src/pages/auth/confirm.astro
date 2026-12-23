@@ -91,7 +91,9 @@ const canConfirm = Boolean(tokenHash && tokenHash.length <= 2048 && !status);
         body: new URLSearchParams({ token_hash: typeof tokenHash === "string" ? tokenHash : "" }),
         credentials: "same-origin",
       });
-      if (!response.ok || new URL(response.url).origin !== window.location.origin) {
+      // A redirect is the endpoint's answer, even if the page it leads to cannot be shown right now.
+      const isAnswered = response.ok || response.redirected;
+      if (!isAnswered || new URL(response.url).origin !== window.location.origin) {
         throw new Error("Confirmation failed");
       }
 

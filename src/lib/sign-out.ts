@@ -2,6 +2,7 @@
 // is told as soon as a connection allows.
 import {
   clearSavedDogs,
+  finishSignIn,
   finishSignOut,
   markSignOut,
   readGeneration,
@@ -78,10 +79,17 @@ function setScreenState(state: "pending" | "waiting") {
 }
 
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
+/** An account that signs out here once the pending sign-out of another one is finished. */
+let nextAccountId: string | null = null;
 
 async function finish() {
   clearTimeout(retryTimer);
-  const isFinished = await completeOnce();
+  let isFinished = await completeOnce();
+  if (isFinished && nextAccountId) {
+    const accountId = nextAccountId;
+    nextAccountId = null;
+    if (markSignOut(accountId)) isFinished = await completeOnce();
+  }
   if (!isFinished) {
     setScreenState("waiting");
     clearTimeout(retryTimer);
@@ -96,6 +104,15 @@ async function signOut(accountId: string) {
   const error = document.querySelector<HTMLElement>("[data-sign-out-error]");
   if (error) error.hidden = true;
 
+  const pending = readPendingSignOut();
+  if (pending && pending !== accountId) {
+    // This page is outdated: someone else has signed out here since. Replacing the marker would cancel their sign-out.
+    nextAccountId = accountId;
+    clearSavedDogs();
+    showSignedOutScreen();
+    await finish();
+    return;
+  }
   if (markSignOut(accountId)) {
     showSignedOutScreen();
     await finish();
@@ -120,6 +137,7 @@ function isAffectedBy(signingOut: string | null): boolean {
 export function startSignOutHandling() {
   const { accountId, signedOut } = document.documentElement.dataset;
   if (signedOut !== undefined) clearSavedDogs();
+  if (accountId !== undefined || signedOut !== undefined) finishSignIn();
   const generation = readGeneration();
 
   function resume() {

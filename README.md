@@ -144,14 +144,14 @@ For the hosted project, set the production Site URL to `https://pethealth.parcha
 
 ### Auth routes
 
-| Route                 | Description                                                                                |
-| --------------------- | ------------------------------------------------------------------------------------------ |
-| `/auth/signin`        | Email/password sign-in form                                                                |
-| `/auth/signup`        | Email/password sign-up form                                                                |
-| `/auth/confirm-email` | Post-signup "check your inbox" page                                                        |
-| `/auth/confirm`       | Confirmation page; a user click submits the one-time token for verification                |
-| `/dashboard`          | The signed-in user's dogs (redirects to `/auth/signin` if unauthenticated)                 |
-| `/offline`            | Public page without account data, shown by the service worker when a page cannot be loaded |
+| Route                 | Description                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------ |
+| `/auth/signin`        | Email/password sign-in form                                                                      |
+| `/auth/signup`        | Email/password sign-up form                                                                      |
+| `/auth/confirm-email` | Post-signup "check your inbox" page                                                              |
+| `/auth/confirm`       | Confirmation page; a user click submits the one-time token for verification                      |
+| `/dashboard`          | The signed-in user's dogs (redirects to `/auth/signin` if unauthenticated)                       |
+| `/offline`            | Public page without account data, shown by the service worker when `/dashboard` cannot be loaded |
 
 Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_ROUTES` array there to require authentication.
 
@@ -280,7 +280,7 @@ $env:BASE_URL = 'http://127.0.0.1:4321'
 npm run test:access
 ```
 
-`npm run test:e2e` builds the app, serves it with Wrangler on port 4331 and tests it with Playwright: managing dogs, saved dogs, signing out, installation and opening offline. The build reads `.dev.vars`, which must point to local Supabase. Install the browser once:
+`npm run test:e2e` builds the app, serves it with Wrangler on port 4331 and tests it with Playwright: managing dogs, saved dogs, signing out, installation and opening offline. A second copy on port 4332 uses an unreachable Supabase address, to test an outage. The build reads `.dev.vars`, which must point to local Supabase. Install the browser once:
 
 ```powershell
 npx playwright install chromium

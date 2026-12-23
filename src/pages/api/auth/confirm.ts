@@ -1,3 +1,4 @@
+import { type AuthError, isAuthRetryableFetchError } from "@supabase/supabase-js";
 import type { APIRoute } from "astro";
 import { getAppOrigin } from "@/lib/app-origin";
 import { createClient } from "@/lib/supabase";
@@ -8,6 +9,11 @@ const securityHeaders = {
   "Cache-Control": "no-store",
   "Referrer-Policy": "no-referrer",
 };
+
+/** An outage or a rate limit says nothing about the link, which may still work later. */
+function isTemporary(error: AuthError): boolean {
+  return isAuthRetryableFetchError(error) || error.status === 429 || (error.status ?? 0) >= 500;
+}
 
 export const POST: APIRoute = async (context) => {
   const appOrigin = getAppOrigin();
@@ -62,7 +68,7 @@ export const POST: APIRoute = async (context) => {
   try {
     const { error } = await supabase.auth.verifyOtp({ type: "email", token_hash: tokenHash });
     if (error) {
-      return redirect("/auth/confirm?status=invalid");
+      return redirect(`/auth/confirm?status=${isTemporary(error) ? "unavailable" : "invalid"}`);
     }
   } catch {
     return redirect("/auth/confirm?status=unavailable");

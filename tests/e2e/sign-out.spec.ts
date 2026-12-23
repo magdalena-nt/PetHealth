@@ -122,6 +122,27 @@ test("an offline sign-out clears the dogs at once and ends the session before an
   await expect(addButton(page)).toBeEnabled();
 });
 
+test("an outdated tab does not cancel the pending sign-out of another account", async ({ context, page }) => {
+  const outdated = await context.newPage();
+  await outdated.goto("/");
+  await useOwnAccount(context, "outdated-tab");
+  const accountId = await accountIdOf(context);
+  await openDogs(page);
+  await context.setOffline(true);
+  await signOutButton(page).click();
+  await expect(signedOutHeading(page)).toBeVisible();
+
+  await signOutButton(outdated).click();
+  await expect(signedOutHeading(outdated)).toBeVisible();
+  expect(await deviceData(outdated)).toContain(accountId);
+
+  await context.setOffline(false);
+  await expect(outdated).toHaveURL("/");
+  await expect(outdated.getByRole("main").getByRole("link", { name: "Zaloguj się" })).toBeVisible();
+  expect((await context.request.get("/api/dogs")).status()).toBe(401);
+  expect(await deviceData(outdated)).not.toContain("pending-sign-out");
+});
+
 test("forms that sign someone in wait for a pending sign-out", async ({ browser }) => {
   // The server already sees nobody signed in here, for example because the answer to the sign-out was lost.
   const context = await browser.newContext({ baseURL: APP_URL });
@@ -237,8 +258,20 @@ test("switching accounts never shows one account's dogs to the other", async ({
       sessionStorage.setItem("savedAtSubmit", JSON.stringify(localStorage));
     });
   });
-  // The old tab must not fetch the dogs again while the sign-in is under way.
-  await oldTab.route("**/api/dogs", (route) => route.abort());
+  // The old tab asks for the dogs again while the sign-in is under way, still as the old account, and gets its answer
+  // only once the new account is active.
+  const { promise: held, resolve: respond } = Promise.withResolvers<undefined>();
+  let isFetched = false;
+  await oldTab.route("**/api/dogs", async (route) => {
+    const response = await route.fetch();
+    isFetched = true;
+    await held;
+    await route.fulfill({ response }).catch(() => undefined);
+  });
+  await page.route("**/api/auth/signin", async (route) => {
+    await expect.poll(() => isFetched).toBe(true);
+    await route.continue();
+  });
   const wasShown = await watchFor(page, outgoing.name);
   await signInButton(page).click();
   await expect(page).toHaveURL("/dashboard");
@@ -247,15 +280,40 @@ test("switching accounts never shows one account's dogs to the other", async ({
   expect(savedAtSubmit).toContain("generation");
   expect(savedAtSubmit).not.toContain(outgoing.name);
   expect(await wasShown()).toBe(false);
-  expect(await deviceData(page)).not.toContain(outgoing.name);
 
-  await expect(oldTab.getByText(outgoing.name)).toHaveCount(0);
-  await oldTab.unroute("**/api/dogs");
-  await returnToApp(oldTab);
+  // The old tab finds out by itself; returning to it would cancel the late answer.
+  respond(undefined);
   await expect(oldTab.getByText(email)).toBeVisible();
+  await expect(oldTab.getByText(outgoing.name)).toHaveCount(0);
+  expect(await deviceData(page)).toContain(email);
+  expect(await deviceData(page)).not.toContain(outgoing.name);
 
   await context.clearCookies();
   await context.addCookies(cookies);
+});
+
+test("another tab does not save the dogs again while a sign-in is under way", async ({
+  page,
+  context,
+  serverDogs,
+}, testInfo) => {
+  const { name } = await serverDogs.create({ name: unique("Burek") });
+  const oldTab = await context.newPage();
+  await openDogs(oldTab);
+  await page.goto("/auth/signin");
+  await fillSignInForm(page, emailOf(otherAccountOf(testInfo.parallelIndex)));
+  // Never answered.
+  await page.route("**/api/auth/signin", () => undefined);
+  const refreshed = oldTab.waitForResponse("**/api/dogs");
+  await signInButton(page).click({ noWaitAfter: true });
+  await refreshed;
+  await expect(addButton(oldTab)).toBeEnabled();
+  await expect(entries(oldTab, name)).toBeVisible();
+  expect(await deviceData(oldTab)).not.toContain(name);
+
+  // The sign-in did not happen, and the next page from the server ends the wait for it.
+  await openDogs(oldTab);
+  await expect.poll(() => deviceData(oldTab)).toContain(name);
 });
 
 test("saved dogs of another account are cleared before anything is shown", async ({

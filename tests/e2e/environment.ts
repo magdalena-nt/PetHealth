@@ -5,6 +5,9 @@ import { parseEnv } from "node:util";
 // Not the port of `npm run dev`, so that both can run at once.
 export const APP_URL = "http://127.0.0.1:4331";
 
+/** The same build, set up by unreachable-supabase.vars as if Supabase were down. */
+export const OUTAGE_APP_URL = "http://127.0.0.1:4332";
+
 export const WORKERS = 3;
 
 // The build copies .dev.vars here, and the served Worker reads it. Reading the same file keeps the tests and the app on

@@ -5,11 +5,12 @@ import { DogForm } from "@/components/dogs/DogForm";
 import { DogList, type ListFocus } from "@/components/dogs/DogList";
 import { type DogsState, DogSync } from "@/components/dogs/dog-sync";
 import { InstallCard } from "@/components/dogs/InstallCard";
-import { OfflineBar } from "@/components/dogs/OfflineBar";
+import { OfflineNotice, OfflineRetry } from "@/components/dogs/OfflineBar";
 import { PendingLabel } from "@/components/dogs/PendingLabel";
 import { RemoveDogDialog } from "@/components/dogs/RemoveDogDialog";
 import { Button } from "@/components/ui/button";
 import type { Dog } from "@/lib/dogs";
+import { cn } from "@/lib/utils";
 
 interface Props {
   /** The account the server confirmed when it rendered the page. The page stored for opening offline has none. */
@@ -53,6 +54,7 @@ function DogsScreen({ sync, state, hasConfirmedAccount }: ScreenProps) {
   const [notice, setNotice] = useState("");
 
   const connection = content.status === "ready" ? content.connection : null;
+  const isOffline = connection === "offline";
   const canChange = connection === "online";
   const blockedBy = canChange ? undefined : CONNECTION_ID;
 
@@ -62,6 +64,14 @@ function DogsScreen({ sync, state, hasConfirmedAccount }: ScreenProps) {
     if (connection === "offline") setNotice("");
     else if (previousConnection === "offline" && canChange) setNotice("Połączenie wróciło. Dane są aktualne.");
   }
+
+  const hasRetried = useRef(false);
+  useEffect(() => {
+    if (connection !== "online" || !hasRetried.current) return;
+    hasRetried.current = false;
+    // The retry button is gone. If it had the focus, the focus needs a new place.
+    if (document.activeElement === document.body) headingRef.current?.focus();
+  }, [connection]);
 
   function store(dog: Dog): boolean {
     return sync.change(generation, (dogs) => [...dogs.filter(({ id }) => id !== dog.id), dog]);
@@ -121,20 +131,38 @@ function DogsScreen({ sync, state, hasConfirmedAccount }: ScreenProps) {
       <h1 ref={headingRef} tabIndex={-1} className="mb-4 text-3xl font-bold outline-none">
         {headingFor(view)}
       </h1>
-      <div id={CONNECTION_ID} role="status" className="mb-4 text-sm wrap-anywhere text-blue-100/80 empty:sr-only">
-        {statusText()}
-        {content.status === "ready" && connection === "offline" && (
-          <OfflineBar refreshedAt={content.refreshedAt} isRefreshing={isRefreshing} onRetry={sync.refresh} />
+      <div
+        className={cn(
+          "text-sm",
+          isOffline && "mb-4 rounded-2xl border border-amber-400/30 bg-amber-900/30 p-4 text-amber-100",
         )}
-        {content.status === "failed" && !hasConfirmedAccount && (
-          // DogsShell.astro looks for this attribute.
-          <div data-nothing-saved className="rounded-2xl border border-white/10 bg-white/5 p-6 text-center">
-            <p className="text-base font-semibold text-white">Na tym urządzeniu nie ma zapisanych psów</p>
-            <p className="mt-1">
-              Sprawdź połączenie z internetem i spróbuj ponownie. Jeśli nie jesteś zalogowany(-a), zaloguj się, gdy
-              połączenie wróci.
-            </p>
-          </div>
+      >
+        <div
+          id={CONNECTION_ID}
+          role="status"
+          className={cn("wrap-anywhere empty:sr-only", !isOffline && "mb-4 text-blue-100/80")}
+        >
+          {statusText()}
+          {content.status === "ready" && isOffline && <OfflineNotice refreshedAt={content.refreshedAt} />}
+          {content.status === "failed" && !hasConfirmedAccount && (
+            // DogsShell.astro looks for this attribute.
+            <div data-nothing-saved className="rounded-2xl border border-white/10 bg-white/5 p-6 text-center">
+              <p className="text-base font-semibold text-white">Na tym urządzeniu nie ma zapisanych psów</p>
+              <p className="mt-1">
+                Sprawdź połączenie z internetem i spróbuj ponownie. Jeśli nie jesteś zalogowany(-a), zaloguj się, gdy
+                połączenie wróci.
+              </p>
+            </div>
+          )}
+        </div>
+        {isOffline && (
+          <OfflineRetry
+            isRefreshing={isRefreshing}
+            onRetry={() => {
+              hasRetried.current = true;
+              sync.refresh();
+            }}
+          />
         )}
       </div>
 
