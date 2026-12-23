@@ -39,22 +39,22 @@ Here, "north star" means the smallest end-to-end user flow that proves the produ
 
 ## At a glance
 
-| ID   | Change ID                         | Outcome (user can …)                                           | Prerequisites | PRD refs                                      | Status   |
-| ---- | --------------------------------- | -------------------------------------------------------------- | ------------- | --------------------------------------------- | -------- |
-| F-01 | pet-data-access-offline-contract  | (foundation) establish minimal privacy and offline expectations | —             | Access Control; NFRs: privacy, offline         | done |
-| S-01 | complete-account-access           | register and sign in to a protected home                       | —             | US-01, FR-001                                 | done |
-| S-02 | manage-dog-profile                | manage a private dog profile in an installable, offline-capable PWA | F-01, S-01 | US-02, FR-002, NFRs: PWA installability, privacy, offline data/sync | in-progress |
-| S-03 | record-vaccination-reminder       | record a vaccination and see its upcoming reminder              | F-01, S-02   | US-03, FR-003, FR-004, Business Logic         | proposed |
-| S-04 | share-dog-access                  | invite another user to a selected dog                           | F-01, S-01, S-02 | FR-005, Access Control                    | blocked  |
+| ID   | Change ID                        | Outcome (user can …)                                                | Prerequisites    | PRD refs                                                            | Status   |
+| ---- | -------------------------------- | ------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------- | -------- |
+| F-01 | pet-data-access-offline-contract | (foundation) establish minimal privacy and offline expectations     | —                | Access Control; NFRs: privacy, offline                              | done     |
+| S-01 | complete-account-access          | register and sign in to a protected home                            | —                | US-01, FR-001                                                       | done     |
+| S-02 | manage-dog-profile               | manage a private dog profile in an installable, offline-capable PWA | F-01, S-01       | US-02, FR-002, NFRs: PWA installability, privacy, offline data/sync | done     |
+| S-03 | record-vaccination-reminder      | record a vaccination and see its upcoming reminder                  | F-01, S-02       | US-03, FR-003, FR-004, Business Logic                               | proposed |
+| S-04 | share-dog-access                 | invite another user to a selected dog                               | F-01, S-01, S-02 | FR-005, Access Control                                              | blocked  |
 
 ## Streams
 
 Navigation aid — groups items that share a Prerequisites chain. Canonical ordering still lives in the dependency graph below; this table is the proposed reading order across parallel tracks.
 
-| Stream | Theme                 | Chain                    | Note                                                                                           |
-| ------ | --------------------- | ------------------------ | ---------------------------------------------------------------------------------------------- |
-| A      | Private care records  | `F-01` → `S-02` → `S-03` | Prioritizes the selected vaccination-reminder proof point.                                     |
-| B      | Account and sharing   | `S-01` → `S-04`           | `S-04` also joins Stream A at `S-02`; cached-data revocation behavior must be resolved first.   |
+| Stream | Theme                | Chain                    | Note                                                                                          |
+| ------ | -------------------- | ------------------------ | --------------------------------------------------------------------------------------------- |
+| A      | Private care records | `F-01` → `S-02` → `S-03` | Prioritizes the selected vaccination-reminder proof point.                                    |
+| B      | Account and sharing  | `S-01` → `S-04`          | `S-04` also joins Stream A at `S-02`; cached-data revocation behavior must be resolved first. |
 
 ## Baseline
 
@@ -106,7 +106,7 @@ What's already in place in the codebase as of `2026-12-16` (auto-researched + us
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Keep this slice focused on dog profiles while establishing the first real offline data path; vaccination and sharing behavior remain in their own slices.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-03: Record a vaccination and see its reminder
 
@@ -137,18 +137,18 @@ What's already in place in the codebase as of `2026-12-16` (auto-researched + us
 
 ## Backlog Handoff
 
-| Roadmap ID | Change ID                        | Suggested issue title                         | Ready for `/10x-plan` | Notes                                                        |
-| ---------- | -------------------------------- | --------------------------------------------- | --------------------- | ------------------------------------------------------------ |
+| Roadmap ID | Change ID                        | Suggested issue title                        | Ready for `/10x-plan` | Notes                                                        |
+| ---------- | -------------------------------- | -------------------------------------------- | --------------------- | ------------------------------------------------------------ |
 | F-01       | pet-data-access-offline-contract | Define private offline pet-data expectations | yes                   | Unlocks S-02 and the north-star path through S-03.           |
 | S-01       | complete-account-access          | Complete registration and sign-in            | yes                   | Auth scaffold exists; signup confirmation remains to verify. |
 | S-02       | manage-dog-profile               | Manage a dog profile offline in the PWA      | no                    | Requires F-01 and S-01.                                      |
-| S-03       | record-vaccination-reminder      | Record vaccinations and show due reminders   | no                    | Requires S-02; vaccine schedule questions are non-blocking. |
-| S-04       | share-dog-access                 | Invite a caregiver to a selected dog          | no                    | Blocked on cached-data revocation behavior.                 |
+| S-03       | record-vaccination-reminder      | Record vaccinations and show due reminders   | no                    | Requires S-02; vaccine schedule questions are non-blocking.  |
+| S-04       | share-dog-access                 | Invite a caregiver to a selected dog         | no                    | Blocked on cached-data revocation behavior.                  |
 
 ## Open Roadmap Questions
 
-1. **Jakie typy szczepień i jakie są ich interwały?** — Konkretny harmonogram weterynaryjny do zaimplementowania w regule biznesowej (np. wścieklizna = 12 miesięcy, podstawowe = 12 miesięcy). Owner: użytkownik. Block: nie (MVP może zacząć od domyślnego interwału 12 miesięcy). *(What vaccine types and intervals should be supported at launch? The PRD permits starting with a default 12-month interval.)*
-2. **Czy są szczepienia z innym interwałem niż 12 miesięcy?** — Np. 6 miesięcy, 3 lata. Owner: użytkownik. Block: nie (może poczekać na v2, jeśli nie są krytyczne). *(Do any vaccines require an interval other than 12 months? The PRD says this can wait if it is not critical.)*
+1. **Jakie typy szczepień i jakie są ich interwały?** — Konkretny harmonogram weterynaryjny do zaimplementowania w regule biznesowej (np. wścieklizna = 12 miesięcy, podstawowe = 12 miesięcy). Owner: użytkownik. Block: nie (MVP może zacząć od domyślnego interwału 12 miesięcy). _(What vaccine types and intervals should be supported at launch? The PRD permits starting with a default 12-month interval.)_
+2. **Czy są szczepienia z innym interwałem niż 12 miesięcy?** — Np. 6 miesięcy, 3 lata. Owner: użytkownik. Block: nie (może poczekać na v2, jeśli nie są krytyczne). _(Do any vaccines require an interval other than 12 months? The PRD says this can wait if it is not critical.)_
 
 ## Parked
 
@@ -164,3 +164,4 @@ What's already in place in the codebase as of `2026-12-16` (auto-researched + us
 
 - **F-01: (foundation) establish minimal privacy and offline expectations** — Archived 2026-12-18 → `context/archive/2026-12-17-pet-data-access-offline-contract/`. Lesson: —.
 - **S-01: User can register by email, sign in, and reach a protected home.** — Archived 2026-12-18 → `context/archive/2026-12-18-complete-account-access/`. Lesson: —.
+- **S-02: User can create, view, edit, and remove a private dog profile in an installable PWA, with profile data available offline and synchronized after reconnection.** — Archived 2026-12-23 → `context/archive/2026-12-23-manage-dog-profile/`. Lesson: —.
