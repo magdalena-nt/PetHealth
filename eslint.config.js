@@ -77,6 +77,12 @@ const scriptsConfig = defineConfig({
   rules: { "no-console": "off" },
 });
 
+// Playwright names a fixture's callback `use` and requires a destructured first argument, even an empty one.
+const browserTestsConfig = defineConfig({
+  files: ["tests/e2e/**/*.ts"],
+  rules: { "react-hooks/rules-of-hooks": "off", "no-empty-pattern": "off" },
+});
+
 const planningScriptsConfig = defineConfig({
   files: [".{junie,claude}/skills/10x-plan/scripts/metadata-guard{,.test}.mjs"],
   extends: [tseslint.configs.disableTypeChecked],
@@ -92,6 +98,7 @@ export default defineConfig(
   eslintPluginAstro.configs["flat/jsx-a11y-recommended"],
   astroConfig,
   scriptsConfig,
+  browserTestsConfig,
   eslintPluginPrettier,
   planningScriptsConfig,
 );

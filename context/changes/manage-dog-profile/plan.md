@@ -485,30 +485,30 @@ Expected data is a handful of dogs per account, so the list has no paging, and o
 
 #### Automated
 
-- [x] 2.1 `npm run test:access` with `BASE_URL` passes for owner, unrelated-account and anonymous requests to every dog route.
-- [x] 2.2 A stale `version` returns 409 with the current dog and changes nothing; repeating a create with the same `id` leaves exactly one dog.
-- [x] 2.3 Validation accepts a name-only dog and a birth date of today in Poland just after local midnight, and rejects a blank name, an 81-character name, 30 February and a date two days ahead.
-- [x] 2.4 With the app pointed at an unreachable local Supabase address and a session cookie present, `/dashboard` and `/api/dogs` return 503, not a sign-in redirect or 401.
-- [x] 2.5 `npm run smoke`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 2.
+- [x] 2.1 `npm run test:access` with `BASE_URL` passes for owner, unrelated-account and anonymous requests to every dog route. — e0f1129
+- [x] 2.2 A stale `version` returns 409 with the current dog and changes nothing; repeating a create with the same `id` leaves exactly one dog. — e0f1129
+- [x] 2.3 Validation accepts a name-only dog and a birth date of today in Poland just after local midnight, and rejects a blank name, an 81-character name, 30 February and a date two days ahead. — e0f1129
+- [x] 2.4 With the app pointed at an unreachable local Supabase address and a session cookie present, `/dashboard` and `/api/dogs` return 503, not a sign-in redirect or 401. — e0f1129
+- [x] 2.5 `npm run smoke`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 2. — e0f1129
 
 #### Manual
 
-- [x] 2.6 Stopping local Supabase while signed in shows the Polish "try again" page on `/dashboard`, and restarting it restores access without signing in again.
+- [x] 2.6 Stopping local Supabase while signed in shows the Polish "try again" page on `/dashboard`, and restarting it restores access without signing in again. — e0f1129
 
 ### Phase 3: Polish Dog Screens and App Identity
 
 #### Automated
 
-- [ ] 3.1 `npm run test:e2e` covers adding a name-only dog, adding a full profile, editing, cancelling a removal and confirming a removal.
-- [ ] 3.2 `npm run test:e2e` covers two open edit forms: the second save shows the changed-elsewhere message, keeps the first save's breed, and loads the current values.
-- [ ] 3.3 `npm run test:e2e` confirms the order Ada, Azor, Luna, Łatka, and oldest-added first for two dogs with the same name.
-- [ ] 3.4 `npm run test:e2e` confirms that a create retried after a lost response results in one dog, and that typed values survive a failed save.
-- [ ] 3.5 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 3.
+- [x] 3.1 `npm run test:e2e` covers adding a name-only dog, adding a full profile, editing, cancelling a removal and confirming a removal.
+- [x] 3.2 `npm run test:e2e` covers two open edit forms: the second save shows the changed-elsewhere message, keeps the first save's breed, and loads the current values.
+- [x] 3.3 `npm run test:e2e` confirms the order Ada, Azor, Luna, Łatka, and oldest-added first for two dogs with the same name.
+- [x] 3.4 `npm run test:e2e` confirms that a create retried after a lost response results in one dog, and that typed values survive a failed save.
+- [x] 3.5 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 3.
 
 #### Manual
 
-- [ ] 3.6 The landing, sign-in, sign-up, confirmation and dog screens read naturally in Polish, including error messages, with no starter branding left.
-- [ ] 3.7 The list, form and removal dialog are comfortable on a phone-sized screen and usable with only a keyboard.
+- [x] 3.6 The landing, sign-in, sign-up, confirmation and dog screens read naturally in Polish, including error messages, with no starter branding left.
+- [x] 3.7 The list, form and removal dialog are comfortable on a phone-sized screen and usable with only a keyboard.
 
 ### Phase 4: Private On-device Copy and Sign-out
 
