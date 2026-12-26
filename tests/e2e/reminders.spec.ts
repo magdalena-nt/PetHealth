@@ -20,7 +20,7 @@ const section = (page: Page) => page.getByRole("region", { name: "Nadchodzące s
 /** Reminders containing the text, in the order shown. */
 const reminders = (page: Page, text: string) => section(page).getByRole("listitem").filter({ hasText: text });
 const nothingDue = (page: Page) =>
-  page.getByText("Żadna z zapisanych dat szczepień nie przypada w ciągu najbliższych 30 dni.");
+  page.getByText("Żadna z aktualnych dat szczepień nie przypada w ciągu najbliższych 30 dni.");
 const offlineBar = (page: Page) => page.getByText("Brak połączenia", { exact: true });
 const backButton = (page: Page) => page.getByRole("button", { name: "Wróć do psów" });
 
@@ -63,7 +63,19 @@ test("reminds from 30 days before the date, and says which dates are overdue", a
   ]);
   await expect(nothingDue(page)).toHaveCount(0);
   // A screen reader would repeat a live region after each automatic check.
-  await expect(page.locator("[aria-live], [role=status], [role=alert]").filter({ has: section(page) })).toHaveCount(0);
+  const liveRegions = page.locator("[aria-live], [role=status], [role=alert]");
+  await expect(liveRegions.filter({ has: section(page) })).toHaveCount(0);
+  await expect(section(page).locator(liveRegions)).toHaveCount(0);
+  await expect(section(page)).not.toHaveAttribute("aria-live");
+});
+
+test("uses the device's local date just after midnight", async ({ page, serverDogs, serverVaccinations }) => {
+  const dog = await serverDogs.create({ name: unique("Burek") });
+  await serverVaccinations.create(dog, { given_on: "2026-03-01", next_due_on: "2027-03-01" });
+  // Already 1 March in Warsaw, but still 28 February in UTC.
+  await page.clock.setFixedTime(new Date("2027-02-28T23:30:00Z"));
+  await openDogs(page);
+  await expect(reminders(page, dog.name)).toHaveText([/Wścieklizna.*1 marca 2027 – dzisiaj$/]);
 });
 
 test("shows a reminder once its time comes, also while disconnected", async ({

@@ -192,7 +192,7 @@ Before merging a trusted PR, run lint, type checking, and the smoke, access and 
 ```powershell
 npm run lint
 npx astro check
-npm run dev
+npm run dev -- --host 127.0.0.1
 ```
 
 In a second terminal, with local Supabase running and email confirmation disabled:
@@ -255,7 +255,7 @@ Sharing is not implemented yet. Behavior on iPhone is unverified.
 ```powershell
 # Terminal 1
 npx supabase start
-npm run dev
+npm run dev -- --host 127.0.0.1
 
 # Terminal 2
 $env:BASE_URL = 'http://127.0.0.1:4321'
@@ -285,7 +285,7 @@ Keep Wrangler in local mode; never run this check against a hosted or public Wor
 
 Both need Docker and a running local Supabase with email confirmation disabled. They create accounts, dogs and vaccinations, so they refuse to run against anything but local addresses. Never point them at the hosted project or a public Worker.
 
-`npm run test:access` checks the database rules with two accounts and an anonymous visitor. With `BASE_URL` set to a running local app, it also checks the app's API:
+`npm run test:access` checks the database rules with two accounts and an anonymous visitor. With `BASE_URL` set to a running local app, started with `npm run dev -- --host 127.0.0.1`, it also checks the app's API:
 
 ```powershell
 $env:BASE_URL = 'http://127.0.0.1:4321'

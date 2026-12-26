@@ -19,10 +19,11 @@ export function UpcomingVaccinations({ dogs, vaccinations, onOpen }: UpcomingVac
   const today = localToday();
   const reminders = findReminders(dogs, vaccinations, today);
   if (reminders.length === 0) {
-    // Only about the saved dates: a dog without any may still need a vaccination.
+    // Only about the dates that count: a replaced entry may have one within 30 days, and a dog without any may still
+    // need a vaccination.
     return (
       <p className="mb-6 text-sm text-blue-100/80">
-        Żadna z zapisanych dat szczepień nie przypada w ciągu najbliższych 30 dni.
+        Żadna z aktualnych dat szczepień nie przypada w ciągu najbliższych 30 dni.
       </p>
     );
   }

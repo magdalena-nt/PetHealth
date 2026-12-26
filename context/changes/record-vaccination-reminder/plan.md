@@ -461,17 +461,17 @@ A handful of dogs with a few vaccinations a year keeps both the response and the
 
 #### Automated
 
-- [x] 4.1 `npm run test:e2e` confirms the reminder window with a fixed device date of 1 March 2027: dates of 25 March, 31 March, 1 March and 20 February 2027 are shown, 1 April and 20 May 2027 are not, and only 20 February is overdue.
-- [x] 4.2 `npm run test:e2e` confirms that a date of 20 May 2027 appears once the device date is 20 April 2027, including while offline.
-- [x] 4.3 `npm run test:e2e` confirms the order by next date across several dogs, and that choosing an item opens that dog's vaccinations.
-- [x] 4.4 `npm run test:e2e` confirms that recording a newer vaccination of the same type, or clearing the next date, removes an overdue item, and that removing the newer vaccination brings the item back.
-- [x] 4.5 `npm run test:e2e` covers the PRD flow in one test: add a dog, add a vaccination, confirm the suggested date and see the reminder on the home screen.
-- [x] 4.6 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 4.
+- [x] 4.1 `npm run test:e2e` confirms the reminder window with a fixed device date of 1 March 2027: dates of 25 March, 31 March, 1 March and 20 February 2027 are shown, 1 April and 20 May 2027 are not, and only 20 February is overdue. — a5a7a7e
+- [x] 4.2 `npm run test:e2e` confirms that a date of 20 May 2027 appears once the device date is 20 April 2027, including while offline. — a5a7a7e
+- [x] 4.3 `npm run test:e2e` confirms the order by next date across several dogs, and that choosing an item opens that dog's vaccinations. — a5a7a7e
+- [x] 4.4 `npm run test:e2e` confirms that recording a newer vaccination of the same type, or clearing the next date, removes an overdue item, and that removing the newer vaccination brings the item back. — a5a7a7e
+- [x] 4.5 `npm run test:e2e` covers the PRD flow in one test: add a dog, add a vaccination, confirm the suggested date and see the reminder on the home screen. — a5a7a7e
+- [x] 4.6 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 4. — a5a7a7e
 
 #### Manual
 
-- [x] 4.7 With several dogs, one overdue and one upcoming date, the alert is understandable at a glance on a phone-sized screen.
-- [x] 4.8 With no dates due, the short line does not suggest that the dogs are fully vaccinated.
+- [x] 4.7 With several dogs, one overdue and one upcoming date, the alert is understandable at a glance on a phone-sized screen. — a5a7a7e
+- [x] 4.8 With no dates due, the short line does not suggest that the dogs are fully vaccinated. — a5a7a7e
 
 ### Phase 5: Approved Hosted Rollout
 
