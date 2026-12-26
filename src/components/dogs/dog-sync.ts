@@ -1,8 +1,9 @@
-// Decides which dogs the island may show and whether they are current. Kept outside React because it reacts to other
-// tabs, the connection and the page being hidden or restored, not to rendering.
+// Decides which dogs and vaccinations the island may show and whether they are current. Kept outside React because it
+// reacts to other tabs, the connection and the page being hidden or restored, not to rendering.
 import { goToSignIn, loadDogs } from "@/components/dogs/api";
 import {
   type CacheChange,
+  type SavedDogs,
   clearSavedDogs,
   readGeneration,
   readPendingSignOut,
@@ -10,20 +11,21 @@ import {
   saveDogs,
   subscribeToCache,
 } from "@/lib/dog-cache";
-import { type Account, type Dog, compareDogs } from "@/lib/dogs";
+import { type Account, compareDogs } from "@/lib/dogs";
 
 const RETRY_MS = 30_000;
 
+type PetRecords = Pick<SavedDogs, "dogs" | "vaccinations">;
+
 type Content =
   | { status: "loading" | "failed" | "signed_out" }
-  | {
+  | ({
       status: "ready";
       account: Account;
-      dogs: Dog[];
       refreshedAt: string;
       /** "checking" until the first answer. Changes are allowed only when "online". */
       connection: "checking" | "online" | "offline";
-    };
+    } & PetRecords);
 
 export interface DogsState {
   content: Content;
@@ -35,6 +37,15 @@ export interface DogsState {
 }
 
 const INITIAL: DogsState = { content: { status: "loading" }, generation: 0, isRefreshing: false, isConcealed: false };
+
+/** Sorts the dogs and drops the vaccinations of a removed one, as the server does. */
+function tidy({ dogs, vaccinations }: PetRecords): PetRecords {
+  const dogIds = new Set(dogs.map(({ id }) => id));
+  return {
+    dogs: [...dogs].sort(compareDogs),
+    vaccinations: vaccinations.filter((vaccination) => dogIds.has(vaccination.dog_id)),
+  };
+}
 
 export class DogSync {
   readonly #accountId: string | undefined;
@@ -85,14 +96,14 @@ export class DogSync {
    * Applies a write the server confirmed. Returns false if the response came too late: since `generation`, which the
    * caller held when it sent the request, the account's data was cleared.
    */
-  change(generation: number, change: (dogs: Dog[]) => Dog[]): boolean {
+  change(generation: number, change: (records: PetRecords) => PetRecords): boolean {
     const { content } = this.#state;
     if (!this.isCurrent(generation) || content.status !== "ready") return false;
-    const apply = (dogs: Dog[]) => change(dogs).sort(compareDogs);
-    this.#update({ content: { ...content, dogs: apply(content.dogs) } });
-    // The saved copy may be newer than this tab's list, so change it rather than replace it.
+    const apply = (records: PetRecords) => tidy(change(records));
+    this.#update({ content: { ...content, ...apply(content) } });
+    // The saved copy may be newer than this tab's lists, so change it rather than replace it.
     const saved = readSavedDogs();
-    if (saved?.account.id === content.account.id) saveDogs(generation, { ...saved, dogs: apply(saved.dogs) });
+    if (saved?.account.id === content.account.id) saveDogs(generation, { ...saved, ...apply(saved) });
     this.refresh();
     return true;
   }
@@ -182,7 +193,7 @@ export class DogSync {
       return;
     }
 
-    const { account, dogs } = result;
+    const { account, dogs, vaccinations } = result;
     const expectedId = this.#accountId ?? (content.status === "ready" ? content.account.id : account.id);
     if (account.id !== expectedId) {
       // Another account signed in from another tab since this page was rendered.
@@ -191,7 +202,7 @@ export class DogSync {
       window.location.reload();
       return;
     }
-    const current = { account, dogs: dogs.sort(compareDogs), refreshedAt: new Date().toISOString() };
+    const current = { account, dogs: dogs.sort(compareDogs), vaccinations, refreshedAt: new Date().toISOString() };
     saveDogs(generation, current);
     this.#update({ isRefreshing: false, content: { status: "ready", ...current, connection: "online" } });
   }

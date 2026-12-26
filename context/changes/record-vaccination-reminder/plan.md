@@ -433,29 +433,29 @@ A handful of dogs with a few vaccinations a year keeps both the response and the
 
 #### Automated
 
-- [x] 2.1 `npm run test:access` with `BASE_URL` passes for owner, unrelated-account, anonymous and cross-origin requests to every vaccination route.
-- [x] 2.2 `npm run test:access` confirms that `GET /api/dogs` returns the owner's vaccinations and none of another account's, and that adding a vaccination to an unknown dog and to another account's dog gives the same 404 response.
-- [x] 2.3 `npm run test:access` confirms that a stale `version` returns 409 with the current entry and changes nothing, and that repeating a create leaves exactly one entry.
-- [x] 2.4 `npm run test:access` confirms that a given date of today in Poland just after local midnight is accepted, and that a given date two days ahead, a missing type, a next date equal to the given date and one more than 10 years later are rejected.
-- [x] 2.5 `npm run smoke`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 2.
+- [x] 2.1 `npm run test:access` with `BASE_URL` passes for owner, unrelated-account, anonymous and cross-origin requests to every vaccination route. — c36f3fb
+- [x] 2.2 `npm run test:access` confirms that `GET /api/dogs` returns the owner's vaccinations and none of another account's, and that adding a vaccination to an unknown dog and to another account's dog gives the same 404 response. — c36f3fb
+- [x] 2.3 `npm run test:access` confirms that a stale `version` returns 409 with the current entry and changes nothing, and that repeating a create leaves exactly one entry. — c36f3fb
+- [x] 2.4 `npm run test:access` confirms that a given date of today in Poland just after local midnight is accepted, and that a given date two days ahead, a missing type, a next date equal to the given date and one more than 10 years later are rejected. — c36f3fb
+- [x] 2.5 `npm run smoke`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 2. — c36f3fb
 
 ### Phase 3: On-device Copy and Dog's Vaccinations Screen
 
 #### Automated
 
-- [ ] 3.1 `npm run test:e2e` covers adding a vaccination with the suggested date, with a changed date and without a next date, using "Inne" with a typed name, editing, cancelling a removal and confirming a removal.
-- [ ] 3.2 `npm run test:e2e` confirms the date rules: 29 February 2024 suggests 28 February 2025, the suggestion follows the given date until changed by hand, and editing the given date of a stored entry keeps its next date and offers the new suggestion.
-- [ ] 3.3 `npm run test:e2e` confirms that a newer entry of the same type moves the older one to "Starsze wpisy", that an older entry added later does not replace it, that removing the newer one restores the older, and that for equal given dates the entry added later counts.
-- [ ] 3.4 `npm run test:e2e` confirms that "Inne" names differing only in letter case or spaces count as one type, and different names do not.
-- [ ] 3.5 `npm run test:e2e` confirms that a create retried after a lost response leaves one entry, that typed values survive a failed save, and that the second of two clashing edits is refused and loads the current entry.
-- [ ] 3.6 `npm run test:e2e` confirms that vaccinations are readable but not changeable offline, including after opening the app with the server stopped, and that a change made on the server appears after reconnection.
-- [ ] 3.7 `npm run test:e2e` confirms that sign-out and an account switch remove vaccinations from the device, that a version 1 record is discarded, and that removing a dog removes its vaccinations from the saved copy.
-- [ ] 3.8 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 3.
+- [x] 3.1 `npm run test:e2e` covers adding a vaccination with the suggested date, with a changed date and without a next date, using "Inne" with a typed name, editing, cancelling a removal and confirming a removal.
+- [x] 3.2 `npm run test:e2e` confirms the date rules: 29 February 2024 suggests 28 February 2025, the suggestion follows the given date until changed by hand, and editing the given date of a stored entry keeps its next date and offers the new suggestion.
+- [x] 3.3 `npm run test:e2e` confirms that a newer entry of the same type moves the older one to "Starsze wpisy", that an older entry added later does not replace it, that removing the newer one restores the older, and that for equal given dates the entry added later counts.
+- [x] 3.4 `npm run test:e2e` confirms that "Inne" names differing only in letter case or spaces count as one type, and different names do not.
+- [x] 3.5 `npm run test:e2e` confirms that a create retried after a lost response leaves one entry, that typed values survive a failed save, and that the second of two clashing edits is refused and loads the current entry.
+- [x] 3.6 `npm run test:e2e` confirms that vaccinations are readable but not changeable offline, including after opening the app with the server stopped, and that a change made on the server appears after reconnection.
+- [x] 3.7 `npm run test:e2e` confirms that sign-out and an account switch remove vaccinations from the device, that a version 1 record is discarded, and that removing a dog removes its vaccinations from the saved copy.
+- [x] 3.8 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 3.
 
 #### Manual
 
-- [ ] 3.9 The vaccinations screen, form and dialogs read naturally in Polish, and are comfortable on a phone-sized screen and usable with only a keyboard.
-- [ ] 3.10 The five listed vaccine types and their Polish names match what the owner sees in their dogs' vaccination books.
+- [x] 3.9 The vaccinations screen, form and dialogs read naturally in Polish, and are comfortable on a phone-sized screen and usable with only a keyboard.
+- [x] 3.10 The five listed vaccine types and their Polish names match what the owner sees in their dogs' vaccination books.
 
 ### Phase 4: Home Screen Alert and Documentation
 

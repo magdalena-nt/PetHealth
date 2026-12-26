@@ -137,7 +137,8 @@ function replacementKey({ dog_id, type, custom_name }: Vaccination): string {
   return JSON.stringify([dog_id, type, typedName]);
 }
 
-function compareRecency(a: Vaccination, b: Vaccination): number {
+/** Orders entries that replace each other: the one that counts comes last. */
+export function compareRecency(a: Vaccination, b: Vaccination): number {
   return (
     compareStrings(a.given_on, b.given_on) ||
     // The API's UTC timestamps sort as text; Date would drop their microseconds.

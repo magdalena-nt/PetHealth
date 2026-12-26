@@ -1,7 +1,18 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { PASSWORD, emailOf, otherAccountOf, statePathOf } from "./accounts";
 import { APP_URL } from "./environment";
-import { addButton, deviceData, entries, expect, openDogs, returnToApp, test, unique } from "./fixtures";
+import {
+  addButton,
+  currentEntries,
+  deviceData,
+  entries,
+  expect,
+  openDogs,
+  openVaccinations,
+  returnToApp,
+  test,
+  unique,
+} from "./fixtures";
 import { useOwnAccount } from "./session";
 
 const signOutButton = (page: Page) => page.getByRole("button", { name: "Wyloguj się" });
@@ -36,12 +47,21 @@ async function watchFor(page: Page, text: string): Promise<() => Promise<boolean
   return () => page.evaluate(() => (window as unknown as { wasShown?: boolean }).wasShown ?? false);
 }
 
-test("an online sign-out clears every tab, and nothing brings the dogs back", async ({ context, page, serverDogs }) => {
+test("an online sign-out clears every tab, and nothing brings the dogs back", async ({
+  context,
+  page,
+  serverDogs,
+  serverVaccinations,
+}) => {
   await useOwnAccount(context, "online");
-  const { id, name } = await serverDogs.create({ name: unique("Burek") });
+  const dog = await serverDogs.create({ name: unique("Burek") });
+  const { id, name } = dog;
+  const vaccine = unique("Grypa");
+  await serverVaccinations.create(dog, { type: "other", custom_name: vaccine });
   const other = await context.newPage();
   await openDogs(other);
   await openDogs(page);
+  expect(await deviceData(page)).toContain(vaccine);
   await page.getByRole("link", { name: "Pet Health" }).click();
   await expect(page).toHaveURL("/");
 
@@ -71,19 +91,28 @@ test("an online sign-out clears every tab, and nothing brings the dogs back", as
   await page.goBack();
   await expect(page).toHaveURL("/auth/signin");
   await expect(page.getByText(name)).toHaveCount(0);
-  expect(await deviceData(page)).not.toContain(name);
+  const stored = await deviceData(page);
+  expect(stored).not.toContain(name);
+  expect(stored).not.toContain(vaccine);
 });
 
 test("an offline sign-out clears the dogs at once and ends the session before anyone can sign in", async ({
   context,
   page,
   serverDogs,
+  serverVaccinations,
 }) => {
   const email = await useOwnAccount(context, "offline");
   const oldCookies = await context.cookies();
-  const { id, name } = await serverDogs.create({ name: unique("Burek") });
+  const dog = await serverDogs.create({ name: unique("Burek") });
+  const { id, name } = dog;
+  const vaccine = unique("Grypa");
+  await serverVaccinations.create(dog, { type: "other", custom_name: vaccine });
   await openDogs(page);
   await expect(entries(page, name)).toHaveCount(1);
+  await openVaccinations(page, name);
+  await expect(currentEntries(page)).toContainText(vaccine);
+  expect(await deviceData(page)).toContain(vaccine);
   await serverDogs.remove(id);
 
   await context.setOffline(true);
@@ -91,9 +120,11 @@ test("an offline sign-out clears the dogs at once and ends the session before an
   await expect(signedOutHeading(page)).toBeFocused();
   await expect(page.getByText("dokończymy wylogowanie, gdy tylko wróci")).toBeVisible();
   await expect(page.getByText(name)).toHaveCount(0);
+  await expect(page.getByText(vaccine)).toHaveCount(0);
   await expect(page.getByText(email)).toHaveCount(0);
   const stored = await deviceData(page);
   expect(stored).not.toContain(name);
+  expect(stored).not.toContain(vaccine);
   expect(stored).not.toContain(email);
 
   // Back online, but the sign-out request is held up for a while.
@@ -240,13 +271,17 @@ test("switching accounts never shows one account's dogs to the other", async ({
   context,
   page,
   serverDogs,
+  serverVaccinations,
 }, testInfo) => {
   const outgoing = await serverDogs.create({ name: unique("Burek") });
+  const vaccine = unique("Grypa");
+  await serverVaccinations.create(outgoing, { type: "other", custom_name: vaccine });
   const cookies = await context.cookies();
   const oldTab = await context.newPage();
   await openDogs(oldTab);
   await openDogs(page);
   expect(await deviceData(page)).toContain(outgoing.name);
+  expect(await deviceData(page)).toContain(vaccine);
 
   await page.goto("/auth/signin");
   const email = emailOf(otherAccountOf(testInfo.parallelIndex));
@@ -279,6 +314,7 @@ test("switching accounts never shows one account's dogs to the other", async ({
   const savedAtSubmit = await page.evaluate(() => sessionStorage.getItem("savedAtSubmit"));
   expect(savedAtSubmit).toContain("generation");
   expect(savedAtSubmit).not.toContain(outgoing.name);
+  expect(savedAtSubmit).not.toContain(vaccine);
   expect(await wasShown()).toBe(false);
 
   // The old tab finds out by itself; returning to it would cancel the late answer.
@@ -287,6 +323,7 @@ test("switching accounts never shows one account's dogs to the other", async ({
   await expect(oldTab.getByText(outgoing.name)).toHaveCount(0);
   expect(await deviceData(page)).toContain(email);
   expect(await deviceData(page)).not.toContain(outgoing.name);
+  expect(await deviceData(page)).not.toContain(vaccine);
 
   await context.clearCookies();
   await context.addCookies(cookies);
@@ -320,10 +357,14 @@ test("saved dogs of another account are cleared before anything is shown", async
   context,
   page,
   serverDogs,
+  serverVaccinations,
 }, testInfo) => {
   const outgoing = await serverDogs.create({ name: unique("Burek") });
+  const vaccine = unique("Grypa");
+  await serverVaccinations.create(outgoing, { type: "other", custom_name: vaccine });
   const cookies = await context.cookies();
   await openDogs(page);
+  expect(await deviceData(page)).toContain(vaccine);
   const state = statePathOf(otherAccountOf(testInfo.parallelIndex));
   const other = await context.browser()?.newContext({ storageState: state });
   await context.clearCookies();
@@ -336,6 +377,7 @@ test("saved dogs of another account are cleared before anything is shown", async
   await expect(page.getByRole("alert")).toContainText("Nie udało się wczytać psów");
   expect(await wasShown()).toBe(false);
   expect(await deviceData(page)).not.toContain(outgoing.name);
+  expect(await deviceData(page)).not.toContain(vaccine);
 
   await context.clearCookies();
   await context.addCookies(cookies);
