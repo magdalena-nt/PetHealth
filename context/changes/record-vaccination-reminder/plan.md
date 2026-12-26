@@ -443,35 +443,35 @@ A handful of dogs with a few vaccinations a year keeps both the response and the
 
 #### Automated
 
-- [x] 3.1 `npm run test:e2e` covers adding a vaccination with the suggested date, with a changed date and without a next date, using "Inne" with a typed name, editing, cancelling a removal and confirming a removal.
-- [x] 3.2 `npm run test:e2e` confirms the date rules: 29 February 2024 suggests 28 February 2025, the suggestion follows the given date until changed by hand, and editing the given date of a stored entry keeps its next date and offers the new suggestion.
-- [x] 3.3 `npm run test:e2e` confirms that a newer entry of the same type moves the older one to "Starsze wpisy", that an older entry added later does not replace it, that removing the newer one restores the older, and that for equal given dates the entry added later counts.
-- [x] 3.4 `npm run test:e2e` confirms that "Inne" names differing only in letter case or spaces count as one type, and different names do not.
-- [x] 3.5 `npm run test:e2e` confirms that a create retried after a lost response leaves one entry, that typed values survive a failed save, and that the second of two clashing edits is refused and loads the current entry.
-- [x] 3.6 `npm run test:e2e` confirms that vaccinations are readable but not changeable offline, including after opening the app with the server stopped, and that a change made on the server appears after reconnection.
-- [x] 3.7 `npm run test:e2e` confirms that sign-out and an account switch remove vaccinations from the device, that a version 1 record is discarded, and that removing a dog removes its vaccinations from the saved copy.
-- [x] 3.8 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 3.
+- [x] 3.1 `npm run test:e2e` covers adding a vaccination with the suggested date, with a changed date and without a next date, using "Inne" with a typed name, editing, cancelling a removal and confirming a removal. — 4a874ba
+- [x] 3.2 `npm run test:e2e` confirms the date rules: 29 February 2024 suggests 28 February 2025, the suggestion follows the given date until changed by hand, and editing the given date of a stored entry keeps its next date and offers the new suggestion. — 4a874ba
+- [x] 3.3 `npm run test:e2e` confirms that a newer entry of the same type moves the older one to "Starsze wpisy", that an older entry added later does not replace it, that removing the newer one restores the older, and that for equal given dates the entry added later counts. — 4a874ba
+- [x] 3.4 `npm run test:e2e` confirms that "Inne" names differing only in letter case or spaces count as one type, and different names do not. — 4a874ba
+- [x] 3.5 `npm run test:e2e` confirms that a create retried after a lost response leaves one entry, that typed values survive a failed save, and that the second of two clashing edits is refused and loads the current entry. — 4a874ba
+- [x] 3.6 `npm run test:e2e` confirms that vaccinations are readable but not changeable offline, including after opening the app with the server stopped, and that a change made on the server appears after reconnection. — 4a874ba
+- [x] 3.7 `npm run test:e2e` confirms that sign-out and an account switch remove vaccinations from the device, that a version 1 record is discarded, and that removing a dog removes its vaccinations from the saved copy. — 4a874ba
+- [x] 3.8 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 3. — 4a874ba
 
 #### Manual
 
-- [x] 3.9 The vaccinations screen, form and dialogs read naturally in Polish, and are comfortable on a phone-sized screen and usable with only a keyboard.
-- [x] 3.10 The five listed vaccine types and their Polish names match what the owner sees in their dogs' vaccination books.
+- [x] 3.9 The vaccinations screen, form and dialogs read naturally in Polish, and are comfortable on a phone-sized screen and usable with only a keyboard. — 4a874ba
+- [x] 3.10 The five listed vaccine types and their Polish names match what the owner sees in their dogs' vaccination books. — 4a874ba
 
 ### Phase 4: Home Screen Alert and Documentation
 
 #### Automated
 
-- [ ] 4.1 `npm run test:e2e` confirms the reminder window with a fixed device date of 1 March 2027: dates of 25 March, 31 March, 1 March and 20 February 2027 are shown, 1 April and 20 May 2027 are not, and only 20 February is overdue.
-- [ ] 4.2 `npm run test:e2e` confirms that a date of 20 May 2027 appears once the device date is 20 April 2027, including while offline.
-- [ ] 4.3 `npm run test:e2e` confirms the order by next date across several dogs, and that choosing an item opens that dog's vaccinations.
-- [ ] 4.4 `npm run test:e2e` confirms that recording a newer vaccination of the same type, or clearing the next date, removes an overdue item, and that removing the newer vaccination brings the item back.
-- [ ] 4.5 `npm run test:e2e` covers the PRD flow in one test: add a dog, add a vaccination, confirm the suggested date and see the reminder on the home screen.
-- [ ] 4.6 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 4.
+- [x] 4.1 `npm run test:e2e` confirms the reminder window with a fixed device date of 1 March 2027: dates of 25 March, 31 March, 1 March and 20 February 2027 are shown, 1 April and 20 May 2027 are not, and only 20 February is overdue.
+- [x] 4.2 `npm run test:e2e` confirms that a date of 20 May 2027 appears once the device date is 20 April 2027, including while offline.
+- [x] 4.3 `npm run test:e2e` confirms the order by next date across several dogs, and that choosing an item opens that dog's vaccinations.
+- [x] 4.4 `npm run test:e2e` confirms that recording a newer vaccination of the same type, or clearing the next date, removes an overdue item, and that removing the newer vaccination brings the item back.
+- [x] 4.5 `npm run test:e2e` covers the PRD flow in one test: add a dog, add a vaccination, confirm the suggested date and see the reminder on the home screen.
+- [x] 4.6 `npm run smoke`, `npm run test:access`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 4.
 
 #### Manual
 
-- [ ] 4.7 With several dogs, one overdue and one upcoming date, the alert is understandable at a glance on a phone-sized screen.
-- [ ] 4.8 With no dates due, the short line does not suggest that the dogs are fully vaccinated.
+- [x] 4.7 With several dogs, one overdue and one upcoming date, the alert is understandable at a glance on a phone-sized screen.
+- [x] 4.8 With no dates due, the short line does not suggest that the dogs are fully vaccinated.
 
 ### Phase 5: Approved Hosted Rollout
 

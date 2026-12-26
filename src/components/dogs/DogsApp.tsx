@@ -10,6 +10,7 @@ import { PendingLabel } from "@/components/dogs/PendingLabel";
 import { RemoveDogDialog } from "@/components/dogs/RemoveDogDialog";
 import { Button } from "@/components/ui/button";
 import { RemoveVaccinationDialog } from "@/components/vaccinations/RemoveVaccinationDialog";
+import { UpcomingVaccinations } from "@/components/vaccinations/UpcomingVaccinations";
 import { VaccinationForm } from "@/components/vaccinations/VaccinationForm";
 import { VaccinationList, type VaccinationListFocus } from "@/components/vaccinations/VaccinationList";
 import type { Dog } from "@/lib/dogs";
@@ -188,6 +189,11 @@ function DogsScreen({ sync, state, hasConfirmedAccount }: ScreenProps) {
     setView({ name: "vaccinations", dog, focus });
   }
 
+  function openVaccinationsFromHome(dog: Dog) {
+    setNotice("");
+    openVaccinations(dog, null);
+  }
+
   function openVaccinationForm(dog: Dog, vaccination: Vaccination | null) {
     setNotice("");
     setView({ name: "vaccination-form", dog, vaccination });
@@ -308,6 +314,11 @@ function DogsScreen({ sync, state, hasConfirmedAccount }: ScreenProps) {
 
       {content.status === "ready" && view.name === "list" && (
         <>
+          <UpcomingVaccinations
+            dogs={content.dogs}
+            vaccinations={content.vaccinations}
+            onOpen={openVaccinationsFromHome}
+          />
           <DogList
             dogs={content.dogs}
             focus={view.focus}
@@ -315,10 +326,7 @@ function DogsScreen({ sync, state, hasConfirmedAccount }: ScreenProps) {
             onAdd={() => {
               openForm(null);
             }}
-            onOpenVaccinations={(dog) => {
-              setNotice("");
-              openVaccinations(dog, null);
-            }}
+            onOpenVaccinations={openVaccinationsFromHome}
             onEdit={openForm}
             onRemove={(dog) => {
               setNotice("");

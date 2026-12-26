@@ -12,3 +12,12 @@ export function localToday(): string {
   const day = String(now.getDate()).padStart(2, "0");
   return `${now.getFullYear()}-${month}-${day}`;
 }
+
+const relativeFormat = new Intl.RelativeTimeFormat("pl", { numeric: "auto" });
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Says how far a YYYY-MM-DD date is from another one, as in "dzisiaj" or "za 24 dni". */
+export function formatDaysUntil(date: string, today: string): string {
+  // Date.parse reads such dates as UTC, where every day has 24 hours.
+  return relativeFormat.format((Date.parse(date) - Date.parse(today)) / DAY_MS, "day");
+}
