@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
+import { fail, hasJsonType, readJsonBody } from "@/lib/api";
 import { endSession } from "@/lib/auth-state";
-import { fail, hasJsonType, readJsonBody } from "@/lib/dogs-api";
 
 export const POST: APIRoute = async (context) => {
   const { authState, supabase, user } = context.locals;

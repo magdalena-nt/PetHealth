@@ -18,8 +18,9 @@ import {
   readConfig,
   signInToApp,
   signUp,
+  utcDate,
 } from "./access-helpers.mjs";
-import { checkVaccinations } from "./vaccinations-access.mjs";
+import { checkVaccinationRoutes, checkVaccinations } from "./vaccinations-access.mjs";
 
 const dogsOf = (client) => client.from("dogs");
 const readDog = (client, id) => dogsOf(client).select().eq("id", id);
@@ -183,7 +184,6 @@ function checkApiError(name, response, status, code) {
 
 const dogPath = (id) => `/api/dogs/${id}`;
 const editable = ({ name, breed, birth_date }) => ({ name, breed, birth_date });
-const utcDate = (daysAhead) => new Date(Date.now() + daysAhead * 86_400_000).toISOString().slice(0, 10);
 
 async function checkNotCreated(name, owner, ids) {
   checkRows(name, await dogsOf(owner.client).select().in("id", ids), (rows) => rows.length === 0);
@@ -404,6 +404,11 @@ async function checkAppRoutes(baseUrl, owner, unrelated) {
   await checkApiUnrelatedAccount(unrelatedApi, owner, unrelated, dog);
   await checkApiCrossOrigin(ownerApi, owner, dog);
   await checkApiRemoval(ownerApi, owner, dog);
+  await checkVaccinationRoutes(
+    { owner: ownerApi, unrelated: unrelatedApi, anonymous: connectToApp(baseUrl) },
+    owner,
+    unrelated,
+  );
 }
 
 async function removeTestDogs(accounts) {
@@ -431,7 +436,7 @@ async function main() {
     await checkVaccinations(config, owner, unrelated);
 
     if (config.baseUrl) await checkAppRoutes(config.baseUrl, owner, unrelated);
-    else console.log("SKIP  API checks: BASE_URL is not set");
+    else console.log("SKIP  API checks for dogs and vaccinations: BASE_URL is not set");
   } finally {
     await removeTestDogs(accounts);
   }

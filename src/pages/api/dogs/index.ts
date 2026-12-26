@@ -1,32 +1,28 @@
-import { compareDogs, latestServerBirthDate, parseDog } from "@/lib/dogs";
-import {
-  DOG_COLUMNS,
-  conflict,
-  dogRoute,
-  fail,
-  findDog,
-  invalid,
-  isUuid,
-  json,
-  readJsonBody,
-  unwrap,
-} from "@/lib/dogs-api";
+import { UNIQUE_VIOLATION, apiRoute, fail, invalid, isUuid, json, readJsonBody, unwrap } from "@/lib/api";
+import { compareDogs, latestServerDate, parseDog } from "@/lib/dogs";
+import { DOG_COLUMNS, conflict, findDog } from "@/lib/dogs-api";
+import type { Vaccination } from "@/lib/vaccinations";
+import { VACCINATION_COLUMNS, toVaccination } from "@/lib/vaccinations-api";
 
 export const prerender = false;
 
-const UNIQUE_VIOLATION = "23505";
-
-export const GET = dogRoute(async ({ supabase, user }) => {
-  const dogs = unwrap(await supabase.from("dogs").select(DOG_COLUMNS));
-  return json(200, { account: { id: user.id, email: user.email }, dogs: (dogs ?? []).sort(compareDogs) });
+export const GET = apiRoute(async ({ supabase, user }) => {
+  // One query, so that the two lists always match each other.
+  const rows = unwrap(await supabase.from("dogs").select(`${DOG_COLUMNS}, vaccinations(${VACCINATION_COLUMNS})`));
+  const vaccinations: Vaccination[] = [];
+  const dogs = (rows ?? []).map(({ vaccinations: dogVaccinations, ...dog }) => {
+    vaccinations.push(...dogVaccinations.map(toVaccination));
+    return dog;
+  });
+  return json(200, { account: { id: user.id, email: user.email }, dogs: dogs.sort(compareDogs), vaccinations });
 });
 
-export const POST = dogRoute(async ({ context, supabase }) => {
+export const POST = apiRoute(async ({ context, supabase }) => {
   const body = await readJsonBody(context.request);
   if (!body) return fail(415, "not_json");
 
   const { id } = body;
-  const { values, errors } = parseDog(body, latestServerBirthDate());
+  const { values, errors } = parseDog(body, latestServerDate());
   if (!isUuid(id)) return invalid({ ...errors, id: id === undefined ? "required" : "invalid" });
   if (errors) return invalid(errors);
 

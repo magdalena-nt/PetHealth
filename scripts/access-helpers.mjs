@@ -10,6 +10,9 @@ export const CHECK_VIOLATION = "23514";
 export const UNIQUE_VIOLATION = "23505";
 export const NOT_NULL_VIOLATION = "23502";
 
+// The server accepts past dates up to one day after the UTC date, so utcDate(1) is the latest it accepts.
+export const utcDate = (daysAhead) => new Date(Date.now() + daysAhead * 86_400_000).toISOString().slice(0, 10);
+
 let failed = 0;
 
 export const failedChecks = () => failed;

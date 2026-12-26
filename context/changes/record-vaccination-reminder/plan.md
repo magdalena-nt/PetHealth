@@ -418,26 +418,26 @@ A handful of dogs with a few vaccinations a year keeps both the response and the
 
 #### Automated
 
-- [x] 1.1 The migration applies with `npx supabase migration up --local`, and running `npm run db:types` again leaves no difference in the generated file.
-- [x] 1.2 `npm run test:access` confirms that the owner can add, read, edit and remove a vaccination, and that an unrelated account and an anonymous visitor can do none of these with known IDs, including adding one to the owner's dog.
-- [x] 1.3 `npm run test:access` confirms that no client can set `version` or change `dog_id`, and that removing a dog removes its vaccinations.
-- [x] 1.4 `npm run test:access` confirms that the database rejects an unknown type, `other` without a name, a name on any other type, and a next date on or before the given date.
-- [x] 1.5 `npm run test:access` still exits with an error and creates nothing when given a non-loopback Supabase URL.
-- [x] 1.6 `npm run lint`, `npx astro check` and `npm run build` pass after Phase 1.
+- [x] 1.1 The migration applies with `npx supabase migration up --local`, and running `npm run db:types` again leaves no difference in the generated file. — 52246ac
+- [x] 1.2 `npm run test:access` confirms that the owner can add, read, edit and remove a vaccination, and that an unrelated account and an anonymous visitor can do none of these with known IDs, including adding one to the owner's dog. — 52246ac
+- [x] 1.3 `npm run test:access` confirms that no client can set `version` or change `dog_id`, and that removing a dog removes its vaccinations. — 52246ac
+- [x] 1.4 `npm run test:access` confirms that the database rejects an unknown type, `other` without a name, a name on any other type, and a next date on or before the given date. — 52246ac
+- [x] 1.5 `npm run test:access` still exits with an error and creates nothing when given a non-loopback Supabase URL. — 52246ac
+- [x] 1.6 `npm run lint`, `npx astro check` and `npm run build` pass after Phase 1. — 52246ac
 
 #### Manual
 
-- [x] 1.7 The `vaccinations` table in local Supabase Studio shows RLS enabled with four owner-only policies.
+- [x] 1.7 The `vaccinations` table in local Supabase Studio shows RLS enabled with four owner-only policies. — 52246ac
 
 ### Phase 2: Vaccination Rules and API
 
 #### Automated
 
-- [ ] 2.1 `npm run test:access` with `BASE_URL` passes for owner, unrelated-account, anonymous and cross-origin requests to every vaccination route.
-- [ ] 2.2 `npm run test:access` confirms that `GET /api/dogs` returns the owner's vaccinations and none of another account's, and that adding a vaccination to an unknown dog and to another account's dog gives the same 404 response.
-- [ ] 2.3 `npm run test:access` confirms that a stale `version` returns 409 with the current entry and changes nothing, and that repeating a create leaves exactly one entry.
-- [ ] 2.4 `npm run test:access` confirms that a given date of today in Poland just after local midnight is accepted, and that a given date two days ahead, a missing type, a next date equal to the given date and one more than 10 years later are rejected.
-- [ ] 2.5 `npm run smoke`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 2.
+- [x] 2.1 `npm run test:access` with `BASE_URL` passes for owner, unrelated-account, anonymous and cross-origin requests to every vaccination route.
+- [x] 2.2 `npm run test:access` confirms that `GET /api/dogs` returns the owner's vaccinations and none of another account's, and that adding a vaccination to an unknown dog and to another account's dog gives the same 404 response.
+- [x] 2.3 `npm run test:access` confirms that a stale `version` returns 409 with the current entry and changes nothing, and that repeating a create leaves exactly one entry.
+- [x] 2.4 `npm run test:access` confirms that a given date of today in Poland just after local midnight is accepted, and that a given date two days ahead, a missing type, a next date equal to the given date and one more than 10 years later are rejected.
+- [x] 2.5 `npm run smoke`, `npm run lint`, `npx astro check` and `npm run build` pass after Phase 2.
 
 ### Phase 3: On-device Copy and Dog's Vaccinations Screen
 
