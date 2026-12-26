@@ -477,12 +477,12 @@ A handful of dogs with a few vaccinations a year keeps both the response and the
 
 #### Automated
 
-- [x] 5.1 Before the push, `npx supabase db push --dry-run --linked` lists the vaccinations migration as the only pending change; after it, `npx supabase migration list --linked` shows no pending migration.
-- [x] 5.2 All local checks pass on the exact revision to be merged: `npm run lint`, `npx astro check`, `npm run build`, `npm run smoke`, `npm run test:access` and `npm run test:e2e`.
+- [x] 5.1 Before the push, `npx supabase db push --dry-run --linked` lists the vaccinations migration as the only pending change; after it, `npx supabase migration list --linked` shows no pending migration. — 34bb603
+- [x] 5.2 All local checks pass on the exact revision to be merged: `npm run lint`, `npx astro check`, `npm run build`, `npm run smoke`, `npm run test:access` and `npm run test:e2e`. — 34bb603
 
 #### Manual
 
-- [x] 5.3 After the hosted migration and before the merge, the current production app still lists and saves dogs.
-- [x] 5.4 On preview, account A can add, edit and remove a vaccination and sees its reminder, and account B sees none of A's vaccinations.
-- [x] 5.5 On an Android phone, the preview app shows the alert and vaccinations in airplane mode, blocks changes, refreshes on reconnection, and shows nothing after an offline sign-out.
-- [ ] 5.6 After the owner-approved merge, the production deployment matches the merged revision, dogs and vaccinations work with an owned account, and test data is removed.
+- [x] 5.3 After the hosted migration and before the merge, the current production app still lists and saves dogs. — 34bb603
+- [x] 5.4 On preview, account A can add, edit and remove a vaccination and sees its reminder, and account B sees none of A's vaccinations. — 34bb603
+- [x] 5.5 On an Android phone, the preview app shows the alert and vaccinations in airplane mode, blocks changes, refreshes on reconnection, and shows nothing after an offline sign-out. — 34bb603
+- [x] 5.6 After the owner-approved merge, the production deployment matches the merged revision, dogs and vaccinations work with an owned account, and test data is removed. — 34bb603
