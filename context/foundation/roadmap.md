@@ -3,7 +3,7 @@ project: Pet Health PWA
 version: 1
 status: draft
 created: 2026-12-16
-updated: 2026-12-23
+updated: 2026-12-26
 prd_version: 1
 main_goal: speed
 top_blocker: capacity
@@ -44,7 +44,7 @@ Here, "north star" means the smallest end-to-end user flow that proves the produ
 | F-01 | pet-data-access-offline-contract | (foundation) establish minimal privacy and offline expectations     | —                | Access Control; NFRs: privacy, offline                              | done     |
 | S-01 | complete-account-access          | register and sign in to a protected home                            | —                | US-01, FR-001                                                       | done     |
 | S-02 | manage-dog-profile               | manage a private dog profile in an installable, offline-capable PWA | F-01, S-01       | US-02, FR-002, NFRs: PWA installability, privacy, offline data/sync | done     |
-| S-03 | record-vaccination-reminder      | record a vaccination and see its upcoming reminder                  | F-01, S-02       | US-03, FR-003, FR-004, Business Logic                               | proposed |
+| S-03 | record-vaccination-reminder      | record a vaccination and see its upcoming reminder                  | F-01, S-02       | US-03, FR-003, FR-004, Business Logic                               | in-progress |
 | S-04 | share-dog-access                 | invite another user to a selected dog                               | F-01, S-01, S-02 | FR-005, Access Control                                              | blocked  |
 
 ## Streams
@@ -120,7 +120,7 @@ What's already in place in the codebase as of `2026-12-16` (auto-researched + us
   - Which vaccine types and intervals should be supported at launch? — Owner: user. Block: no (the PRD allows starting with a default 12-month interval).
   - Do any vaccines require intervals other than 12 months? — Owner: user. Block: no (the PRD says this can wait if it is not critical).
 - **Risk:** This is the primary success flow; keep the recommendation user-adjustable and surface only upcoming vaccinations, as scoped by the PRD.
-- **Status:** proposed
+- **Status:** in-progress
 
 ### S-04: Share access to a dog
 
