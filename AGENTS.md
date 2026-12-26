@@ -11,13 +11,14 @@ See @README.md for the project overview and technology stack.
 - Do not use jbcontext in the project.
 - Keep private data on the device only through `src/lib/dog-cache.ts`. The service worker must never store API responses or signed-in pages.
 - Run `npm run smoke`, `npm run test:access` and `npm run test:e2e` only against local services, never hosted ones.
+- The Supabase CLI may be linked to the hosted production project. Pass `--local` to every Supabase command that accepts it. On the hosted project, run only the read-only `migration list --linked` and `db push --dry-run --linked`; the owner runs the actual push.
 
 ## Project structure
 
 - `src/pages/` — Astro pages and API routes (`src/pages/api/`).
 - `src/components/` — UI components implemented with Astro (`.astro`) and React (`.tsx`).
 - `src/layouts/` — Astro layouts.
-- `src/lib/` — Shared utilities (`@/lib/supabase.ts`, `@/lib/utils.ts`).
+- `src/lib/` — Shared utilities (`@/lib/supabase.ts`, `@/lib/utils.ts`), including the vaccination and reminder rules (`@/lib/vaccinations.ts`), which the server and the browser share.
 - `src/service-worker/` and `integrations/` — The service worker and the build step that writes it to `dist/client/sw.js`.
 - `src/middleware.ts` — Route protection; add paths to `PROTECTED_ROUTES` to require auth.
 - `public/` — Static assets served as-is, including the app manifest and icons.
@@ -33,12 +34,12 @@ See @README.md#prerequisites and @README.md#available-scripts for setup and avai
 
 - TypeScript settings are in @tsconfig.json; lint rules are in @eslint.config.js; lint-staged commands are in @package.json.
 - Use `clsx` + `tailwind-merge` (via `@/lib/utils.ts`) for conditional Tailwind classes.
-- React components live in `src/components/auth/`, `src/components/dogs/` and `src/components/ui/`; Astro components live at the `src/components/` root, in `src/components/dogs/` and in `src/components/ui/`.
+- React components live in `src/components/auth/`, `src/components/dogs/`, `src/components/vaccinations/` and `src/components/ui/`; Astro components live at the `src/components/` root, in `src/components/dogs/` and in `src/components/ui/`.
 
 ## Testing
 
 - No unit test framework is configured. See @README.md#smoke-test for the auth smoke test and @README.md#access-and-browser-tests for the access and browser tests.
-- Offline behavior is described in @README.md#dogs-offline-use-and-installation. iPhone behavior is unverified.
+- Offline behavior is described in @README.md#dogs-vaccinations-offline-use-and-installation. iPhone behavior is unverified.
 
 ## Verification and deployment
 

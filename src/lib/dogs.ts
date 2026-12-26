@@ -15,13 +15,15 @@ export type DogFieldErrors = Partial<Record<keyof DogValues, DogFieldError>>;
 export type ParsedDog = { values: DogValues; errors: null } | { values: null; errors: DogFieldErrors };
 
 export const MAX_TEXT_LENGTH = 80;
-export const EARLIEST_BIRTH_DATE = "1980-01-01";
+/** For every date in the past: a birth date or the day of a vaccination. */
+export const EARLIEST_DATE = "1980-01-01";
+export const EARLIEST_BIRTH_DATE = EARLIEST_DATE;
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function isTextOrNull(value: unknown): value is string | null {
+export function isTextOrNull(value: unknown): value is string | null {
   return value === null || typeof value === "string";
 }
 
@@ -44,9 +46,10 @@ export function isAccount(value: unknown): value is Account {
   );
 }
 
-type ParsedField = { value: string | null; error?: undefined } | { value?: undefined; error: DogFieldError };
+export type ParsedField<E = DogFieldError> =
+  { value: string | null; error?: undefined } | { value?: undefined; error: E };
 
-function parseText(input: unknown): ParsedField {
+export function parseText(input: unknown): ParsedField {
   if (input === undefined || input === null) return { value: null };
   if (typeof input !== "string") return { error: "invalid" };
   // Postgres text cannot hold U+0000 or half of a surrogate pair.
@@ -64,25 +67,30 @@ function isCalendarDate(value: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
-function parseBirthDate(input: unknown, latest: string): ParsedField {
+export function parseCalendarDate(input: unknown): ParsedField {
   if (input === undefined || input === null) return { value: null };
   if (typeof input !== "string") return { error: "invalid" };
   const value = input.trim();
   if (!value) return { value: null };
-  if (!isCalendarDate(value)) return { error: "invalid" };
-  if (value < EARLIEST_BIRTH_DATE) return { error: "too_early" };
-  if (value > latest) return { error: "in_future" };
-  return { value };
+  return isCalendarDate(value) ? { value } : { error: "invalid" };
+}
+
+export function parsePastDate(input: unknown, latest: string): ParsedField {
+  const date = parseCalendarDate(input);
+  if (!date.value) return date;
+  if (date.value < EARLIEST_DATE) return { error: "too_early" };
+  if (date.value > latest) return { error: "in_future" };
+  return date;
 }
 
 /**
  * Validates a dog's editable fields. `latestBirthDate` (YYYY-MM-DD) is the device's local date in the form and
- * `latestServerBirthDate()` on the server.
+ * `latestServerDate()` on the server.
  */
 export function parseDog(input: Partial<Record<keyof DogValues, unknown>>, latestBirthDate: string): ParsedDog {
   const name = parseText(input.name);
   const breed = parseText(input.breed);
-  const birthDate = parseBirthDate(input.birth_date, latestBirthDate);
+  const birthDate = parsePastDate(input.birth_date, latestBirthDate);
 
   const errors: DogFieldErrors = {};
   if (name.error) errors.name = name.error;
@@ -95,13 +103,13 @@ export function parseDog(input: Partial<Record<keyof DogValues, unknown>>, lates
 }
 
 /** One day after the UTC date, because just after midnight in Poland the UTC date is still yesterday. */
-export function latestServerBirthDate(now = new Date()): string {
+export function latestServerDate(now = new Date()): string {
   return new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
-const polish = new Intl.Collator("pl");
+export const polish = new Intl.Collator("pl");
 
-function compareStrings(a: string, b: string): number {
+export function compareStrings(a: string, b: string): number {
   if (a === b) return 0;
   return a < b ? -1 : 1;
 }

@@ -9,22 +9,60 @@ import { OfflineNotice, OfflineRetry } from "@/components/dogs/OfflineBar";
 import { PendingLabel } from "@/components/dogs/PendingLabel";
 import { RemoveDogDialog } from "@/components/dogs/RemoveDogDialog";
 import { Button } from "@/components/ui/button";
+import { RemoveVaccinationDialog } from "@/components/vaccinations/RemoveVaccinationDialog";
+import { UpcomingVaccinations } from "@/components/vaccinations/UpcomingVaccinations";
+import { VaccinationForm } from "@/components/vaccinations/VaccinationForm";
+import { VaccinationList, type VaccinationListFocus } from "@/components/vaccinations/VaccinationList";
 import type { Dog } from "@/lib/dogs";
 import { cn } from "@/lib/utils";
+import { type Vaccination, vaccinationName } from "@/lib/vaccinations";
 
 interface Props {
   /** The account the server confirmed when it rendered the page. The page stored for opening offline has none. */
   accountId?: string;
 }
 
-type View = { name: "list"; focus: ListFocus } | { name: "form"; dog: Dog | null };
+type View =
+  | { name: "list"; focus: ListFocus }
+  | { name: "form"; dog: Dog | null }
+  // The dog as it was when the view was opened. A refresh may have changed it since.
+  | { name: "vaccinations"; dog: Dog; focus: VaccinationListFocus }
+  | { name: "vaccination-form"; dog: Dog; vaccination: Vaccination | null };
 
 // Explains the disabled controls to screen readers.
 const CONNECTION_ID = "connection-state";
 
+const LIST_AFTER_MISSING_DOG: View = { name: "list", focus: { on: "add" } };
+
 function headingFor(view: View): string {
-  if (view.name === "list") return "Twoje psy";
-  return view.dog ? "Edytuj profil psa" : "Dodaj psa";
+  switch (view.name) {
+    case "list":
+      return "Twoje psy";
+    case "form":
+      return view.dog ? "Edytuj profil psa" : "Dodaj psa";
+    case "vaccinations":
+      return `Szczepienia: ${view.dog.name}`;
+    case "vaccination-form":
+      return `${view.vaccination ? "Edytuj" : "Dodaj"} szczepienie: ${view.dog.name}`;
+  }
+}
+
+function missingDogText(dog: Dog): string {
+  return `Profil psa ${dog.name} już nie istnieje. Lista jest aktualna.`;
+}
+
+/** Shows the current name of a dog that was renamed elsewhere. */
+function withCurrentDog(view: View, dogs: Dog[]): View {
+  if (view.name !== "vaccinations" && view.name !== "vaccination-form") return view;
+  return { ...view, dog: dogs.find(({ id }) => id === view.dog.id) ?? view.dog };
+}
+
+function put<T extends { id: string }>(items: T[], item: T): T[] {
+  return [...without(items, item), item];
+}
+
+function without<T extends { id: string }>(items: T[], item: T): T[] {
+  return items.filter(({ id }) => id !== item.id);
 }
 
 export default function DogsApp({ accountId }: Props) {
@@ -49,8 +87,10 @@ interface ScreenProps {
 function DogsScreen({ sync, state, hasConfirmedAccount }: ScreenProps) {
   const { content, generation, isRefreshing } = state;
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [view, setView] = useState<View>({ name: "list", focus: null });
+  const [openedView, setView] = useState<View>({ name: "list", focus: null });
+  const view = content.status === "ready" ? withCurrentDog(openedView, content.dogs) : openedView;
   const [removing, setRemoving] = useState<Dog | null>(null);
+  const [removingVaccination, setRemovingVaccination] = useState<Vaccination | null>(null);
   const [notice, setNotice] = useState("");
 
   const connection = content.status === "ready" ? content.connection : null;
@@ -65,6 +105,22 @@ function DogsScreen({ sync, state, hasConfirmedAccount }: ScreenProps) {
     else if (previousConnection === "offline" && canChange) setNotice("Połączenie wróciło. Dane są aktualne.");
   }
 
+  // An open form stays, like a dog's own form: saving will find out, and nothing typed disappears before that.
+  if (
+    openedView.name === "vaccinations" &&
+    content.status === "ready" &&
+    !content.dogs.some(({ id }) => id === openedView.dog.id)
+  ) {
+    setRemovingVaccination(null);
+    setNotice(missingDogText(openedView.dog));
+    setView(LIST_AFTER_MISSING_DOG);
+  }
+
+  useEffect(() => {
+    // Nothing in a dog's newly opened screen asks for the focus, so it starts at the dog's name.
+    if (openedView.name === "vaccinations" && !openedView.focus) headingRef.current?.focus();
+  }, [openedView]);
+
   const hasRetried = useRef(false);
   useEffect(() => {
     if (connection !== "online" || !hasRetried.current) return;
@@ -74,11 +130,25 @@ function DogsScreen({ sync, state, hasConfirmedAccount }: ScreenProps) {
   }, [connection]);
 
   function store(dog: Dog): boolean {
-    return sync.change(generation, (dogs) => [...dogs.filter(({ id }) => id !== dog.id), dog]);
+    return sync.change(generation, (records) => ({ ...records, dogs: put(records.dogs, dog) }));
   }
 
   function forget(dog: Dog): boolean {
-    return sync.change(generation, (dogs) => dogs.filter(({ id }) => id !== dog.id));
+    return sync.change(generation, (records) => ({ ...records, dogs: without(records.dogs, dog) }));
+  }
+
+  function storeVaccination(vaccination: Vaccination): boolean {
+    return sync.change(generation, (records) => ({
+      ...records,
+      vaccinations: put(records.vaccinations, vaccination),
+    }));
+  }
+
+  function forgetVaccination(vaccination: Vaccination): boolean {
+    return sync.change(generation, (records) => ({
+      ...records,
+      vaccinations: without(records.vaccinations, vaccination),
+    }));
   }
 
   function openForm(dog: Dog | null) {
@@ -98,8 +168,8 @@ function DogsScreen({ sync, state, hasConfirmedAccount }: ScreenProps) {
 
   function handleMissing(dog: Dog) {
     if (!forget(dog)) return;
-    setNotice(`Profil psa ${dog.name} już nie istnieje. Lista jest aktualna.`);
-    setView({ name: "list", focus: { on: "add" } });
+    setNotice(missingDogText(dog));
+    setView(LIST_AFTER_MISSING_DOG);
   }
 
   function handleCancel(dog: Dog | null) {
@@ -112,6 +182,49 @@ function DogsScreen({ sync, state, hasConfirmedAccount }: ScreenProps) {
     if (!forget(dog)) return;
     setRemoving(null);
     setNotice(`Usunięto profil psa ${dog.name}.`);
+    headingRef.current?.focus();
+  }
+
+  function openVaccinations(dog: Dog, focus: VaccinationListFocus) {
+    setView({ name: "vaccinations", dog, focus });
+  }
+
+  function openVaccinationsFromHome(dog: Dog) {
+    setNotice("");
+    openVaccinations(dog, null);
+  }
+
+  function openVaccinationForm(dog: Dog, vaccination: Vaccination | null) {
+    setNotice("");
+    setView({ name: "vaccination-form", dog, vaccination });
+  }
+
+  function handleVaccinationSaved(dog: Dog, vaccination: Vaccination) {
+    if (!storeVaccination(vaccination)) return;
+    setNotice(`Zapisano szczepienie: ${vaccinationName(vaccination)}.`);
+    openVaccinations(dog, { on: "edit", vaccinationId: vaccination.id });
+  }
+
+  function handleVaccinationChangedElsewhere(dog: Dog, vaccination: Vaccination) {
+    if (storeVaccination(vaccination)) setView({ name: "vaccination-form", dog, vaccination });
+  }
+
+  function handleVaccinationMissing(dog: Dog, vaccination: Vaccination) {
+    if (!forgetVaccination(vaccination)) return;
+    setNotice(`Szczepienie ${vaccinationName(vaccination)} już nie istnieje. Lista jest aktualna.`);
+    openVaccinations(dog, { on: "add" });
+  }
+
+  function handleVaccinationCancel(dog: Dog, vaccination: Vaccination | null) {
+    // A save that seemed to fail may still have reached the server.
+    sync.refresh();
+    openVaccinations(dog, vaccination ? { on: "edit", vaccinationId: vaccination.id } : { on: "add" });
+  }
+
+  function handleVaccinationRemoved(vaccination: Vaccination) {
+    if (!forgetVaccination(vaccination)) return;
+    setRemovingVaccination(null);
+    setNotice(`Usunięto szczepienie: ${vaccinationName(vaccination)}.`);
     headingRef.current?.focus();
   }
 
@@ -128,7 +241,7 @@ function DogsScreen({ sync, state, hasConfirmedAccount }: ScreenProps) {
 
   return (
     <>
-      <h1 ref={headingRef} tabIndex={-1} className="mb-4 text-3xl font-bold outline-none">
+      <h1 ref={headingRef} tabIndex={-1} className="mb-4 text-3xl font-bold wrap-anywhere outline-none">
         {headingFor(view)}
       </h1>
       <div
@@ -201,6 +314,11 @@ function DogsScreen({ sync, state, hasConfirmedAccount }: ScreenProps) {
 
       {content.status === "ready" && view.name === "list" && (
         <>
+          <UpcomingVaccinations
+            dogs={content.dogs}
+            vaccinations={content.vaccinations}
+            onOpen={openVaccinationsFromHome}
+          />
           <DogList
             dogs={content.dogs}
             focus={view.focus}
@@ -208,6 +326,7 @@ function DogsScreen({ sync, state, hasConfirmedAccount }: ScreenProps) {
             onAdd={() => {
               openForm(null);
             }}
+            onOpenVaccinations={openVaccinationsFromHome}
             onEdit={openForm}
             onRemove={(dog) => {
               setNotice("");
@@ -220,6 +339,69 @@ function DogsScreen({ sync, state, hasConfirmedAccount }: ScreenProps) {
             <p className="mt-6 text-center text-xs break-all text-blue-100/60">Konto: {content.account.email}</p>
           )}
         </>
+      )}
+
+      {content.status === "ready" && view.name === "vaccinations" && (
+        <VaccinationList
+          vaccinations={content.vaccinations.filter((vaccination) => vaccination.dog_id === view.dog.id)}
+          focus={view.focus}
+          blockedBy={blockedBy}
+          onAdd={() => {
+            openVaccinationForm(view.dog, null);
+          }}
+          onEdit={(vaccination) => {
+            openVaccinationForm(view.dog, vaccination);
+          }}
+          onRemove={(vaccination) => {
+            setNotice("");
+            setRemovingVaccination(vaccination);
+          }}
+          onBack={() => {
+            setNotice("");
+            setView({ name: "list", focus: { on: "vaccinations", dogId: view.dog.id } });
+          }}
+        />
+      )}
+
+      {content.status === "ready" && view.name === "vaccination-form" && (
+        <VaccinationForm
+          dog={view.dog}
+          vaccination={view.vaccination}
+          blockedBy={blockedBy}
+          onSaved={(vaccination) => {
+            handleVaccinationSaved(view.dog, vaccination);
+          }}
+          onChangedElsewhere={(vaccination) => {
+            handleVaccinationChangedElsewhere(view.dog, vaccination);
+          }}
+          onMissing={(vaccination) => {
+            handleVaccinationMissing(view.dog, vaccination);
+          }}
+          onDogMissing={() => {
+            handleMissing(view.dog);
+          }}
+          onFailed={sync.refresh}
+          onSignedOut={handleSignedOut}
+          onCancel={(vaccination) => {
+            handleVaccinationCancel(view.dog, vaccination);
+          }}
+        />
+      )}
+
+      {removingVaccination && content.status === "ready" && view.name === "vaccinations" && (
+        <RemoveVaccinationDialog
+          dog={view.dog}
+          vaccination={removingVaccination}
+          isOffline={!canChange}
+          onRemoved={handleVaccinationRemoved}
+          onFailed={sync.refresh}
+          onSignedOut={handleSignedOut}
+          onCancel={() => {
+            setRemovingVaccination(null);
+            // A removal that seemed to fail may still have reached the server.
+            sync.refresh();
+          }}
+        />
       )}
 
       {removing && content.status === "ready" && (

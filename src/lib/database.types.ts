@@ -38,6 +38,50 @@ export type Database = {
         };
         Relationships: [];
       };
+      vaccinations: {
+        Row: {
+          created_at: string;
+          custom_name: string | null;
+          dog_id: string;
+          given_on: string;
+          id: string;
+          next_due_on: string | null;
+          type: string;
+          updated_at: string;
+          version: number;
+        };
+        Insert: {
+          created_at?: string;
+          custom_name?: string | null;
+          dog_id: string;
+          given_on: string;
+          id?: string;
+          next_due_on?: string | null;
+          type: string;
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          created_at?: string;
+          custom_name?: string | null;
+          dog_id?: string;
+          given_on?: string;
+          id?: string;
+          next_due_on?: string | null;
+          type?: string;
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "vaccinations_dog_id_fkey";
+            columns: ["dog_id"];
+            isOneToOne: false;
+            referencedRelation: "dogs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;

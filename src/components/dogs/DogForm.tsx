@@ -3,6 +3,15 @@ import { Cake, Dog as DogIcon, PawPrint, Save } from "lucide-react";
 import { FormField } from "@/components/auth/FormField";
 import { ServerError } from "@/components/auth/ServerError";
 import { createDog, updateDog } from "@/components/dogs/api";
+import { localToday } from "@/components/dogs/dates";
+import {
+  INVALID_DATE,
+  INVALID_TEXT,
+  SAVE_FAILED,
+  TOO_EARLY,
+  focusFirstInvalid,
+  hasPartialDate,
+} from "@/components/dogs/form-helpers";
 import { PendingLabel } from "@/components/dogs/PendingLabel";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,9 +26,6 @@ import {
 
 const FIELDS = ["name", "breed", "birth_date"] as const;
 
-const INVALID_TEXT = "Ten tekst zawiera niedozwolone znaki.";
-const INVALID_DATE = "Podaj prawidłową datę.";
-
 const errorTexts: Record<keyof DogValues, Partial<Record<DogFieldError, string>>> = {
   name: {
     required: "Podaj imię psa.",
@@ -29,12 +35,11 @@ const errorTexts: Record<keyof DogValues, Partial<Record<DogFieldError, string>>
   breed: { too_long: `Rasa może mieć najwyżej ${MAX_TEXT_LENGTH} znaków.`, invalid: INVALID_TEXT },
   birth_date: {
     invalid: INVALID_DATE,
-    too_early: "Podaj datę nie wcześniejszą niż 1 stycznia 1980.",
+    too_early: TOO_EARLY,
     in_future: "Data urodzenia nie może być w przyszłości.",
   },
 };
 
-const SAVE_FAILED = "Nie udało się zapisać. Wpisane dane są nadal w formularzu — spróbuj ponownie.";
 const CHANGED_ELSEWHERE =
   "Ten profil zmieniono w innym miejscu. Wczytaliśmy aktualne dane — sprawdź je, a potem w razie potrzeby popraw i zapisz.";
 const ALREADY_CREATED =
@@ -60,22 +65,8 @@ function toFormValues(dog: Dog | null): FormValues {
   return { name: dog?.name ?? "", breed: dog?.breed ?? "", birth_date: dog?.birth_date ?? "" };
 }
 
-/** The device's local date, because just after midnight in Poland the UTC date is still yesterday. */
-function localToday(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
-}
-
 function hasValues(dog: Dog, values: DogValues): boolean {
   return FIELDS.every((field) => dog[field] === values[field]);
-}
-
-function focusFirstInvalid(form: HTMLFormElement, errors: DogFieldErrors) {
-  const field = FIELDS.find((name) => errors[name]);
-  const input = field && form.elements.namedItem(field);
-  if (input instanceof HTMLInputElement) input.focus();
 }
 
 export function DogForm({
@@ -115,13 +106,12 @@ export function DogForm({
     const parsed = parseDog(values, localToday());
     const found: DogFieldErrors = { ...parsed.errors };
     // A partly typed date has an empty value, which would otherwise be saved as an unknown date.
-    const dateInput = form.elements.namedItem("birth_date");
-    if (dateInput instanceof HTMLInputElement && dateInput.validity.badInput) found.birth_date = "invalid";
+    if (hasPartialDate(form, "birth_date")) found.birth_date = "invalid";
 
     setErrors(found);
     setMessage(null);
     if (!parsed.values || found.birth_date) {
-      focusFirstInvalid(form, found);
+      focusFirstInvalid(form, FIELDS, found);
       return;
     }
 
@@ -145,7 +135,7 @@ export function DogForm({
       onMissing(stored);
     } else if (result.kind === "invalid" && Object.keys(result.errors).length > 0) {
       setErrors(result.errors);
-      focusFirstInvalid(form, result.errors);
+      focusFirstInvalid(form, FIELDS, result.errors);
     } else {
       // The id belongs to a dog this account cannot see, so no earlier attempt of this form stored one.
       if (result.kind === "id_taken") setNewId(crypto.randomUUID());

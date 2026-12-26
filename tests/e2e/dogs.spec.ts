@@ -71,6 +71,7 @@ test("keeps the dog when a removal is cancelled", async ({ page, serverDogs }) =
 
   await removeButton.click();
   await expect(dialog).toContainText(name);
+  await expect(dialog).toContainText("szczepienia tego psa znikną na zawsze");
   await expect(dialog).toContainText("nie można cofnąć");
   await dialog.getByRole("button", { name: "Anuluj" }).click();
   await expect(dialog).toBeHidden();

@@ -1,10 +1,13 @@
 // The only module that reads, writes or clears private data stored on the device. Everything works without storage too,
 // just with nothing saved for later.
 import { type Account, type Dog, isAccount, isDog, isRecord } from "@/lib/dogs";
+import { type Vaccination, isVaccination } from "@/lib/vaccinations";
 
 export interface SavedDogs {
   account: Account;
   dogs: Dog[];
+  /** Of all the dogs together. */
+  vaccinations: Vaccination[];
   /** ISO time of the last successful check with the server. */
   refreshedAt: string;
 }
@@ -18,7 +21,8 @@ export type CacheChange =
 
 type Listener = (change: CacheChange) => void;
 
-const FORMAT_VERSION = 1;
+// Version 1 had no vaccinations. Reading it as "none" would falsely say that nothing is due.
+const FORMAT_VERSION = 2;
 const RECORD_KEY = "pet-health.dogs";
 const GENERATION_KEY = "pet-health.generation";
 const SIGN_OUT_KEY = "pet-health.pending-sign-out";
@@ -66,10 +70,11 @@ function parseRecord(text: string): SavedDogs | null {
   if (!isRecord(value) || value.version !== FORMAT_VERSION) return null;
   // Tabs can see each other's changes with a delay, so a late write may slip in just after a clear.
   if (value.generation !== readGeneration()) return null;
-  const { account, dogs, refreshedAt } = value;
+  const { account, dogs, vaccinations, refreshedAt } = value;
   if (!isAccount(account) || !Array.isArray(dogs) || !dogs.every(isDog)) return null;
+  if (!Array.isArray(vaccinations) || !vaccinations.every(isVaccination)) return null;
   if (typeof refreshedAt !== "string" || Number.isNaN(Date.parse(refreshedAt))) return null;
-  return { account, dogs, refreshedAt };
+  return { account, dogs, vaccinations, refreshedAt };
 }
 
 /** Offline, a page stored by an older build can meet a record saved by a newer one. It cannot read it, nor erase it. */
@@ -94,10 +99,10 @@ export function readSavedDogs(): SavedDogs | null {
  * Replaces the saved dogs, unless they were cleared after `generation` was read, their account is signing out or someone
  * is signing in.
  */
-export function saveDogs(generation: number, { account, dogs, refreshedAt }: SavedDogs) {
+export function saveDogs(generation: number, { account, dogs, vaccinations, refreshedAt }: SavedDogs) {
   if (read(SIGN_IN_KEY) !== null) return;
   if (generation !== readGeneration() || readPendingSignOut() === account.id) return;
-  const record = { version: FORMAT_VERSION, generation, account, dogs, refreshedAt };
+  const record = { version: FORMAT_VERSION, generation, account, dogs, vaccinations, refreshedAt };
   // When there is no room for the new copy, the old one must not survive: it may hold dogs that are gone.
   if (!write(RECORD_KEY, JSON.stringify(record))) remove(RECORD_KEY);
 }

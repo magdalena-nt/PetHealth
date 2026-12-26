@@ -1,11 +1,14 @@
 import type { Page, Route } from "@playwright/test";
 import {
   addButton,
+  addVaccinationButton,
+  currentEntries,
   deviceData,
   entries,
   expect,
   openDogs,
   openEditForm,
+  openVaccinations,
   returnToApp,
   saveButton,
   test,
@@ -19,6 +22,7 @@ const failures: Record<string, Parameters<Route["fulfill"]>[0]> = {
   "an HTML page with status 200": { status: 200, contentType: "text/html", body: "<h1>Zaloguj się do Wi-Fi</h1>" },
   "a redirect": { status: 302, headers: { Location: "/auth/signin" } },
   "a 401 that is not from the app": { status: 401, contentType: "text/html", body: "<h1>Unauthorized</h1>" },
+  "an answer without vaccinations": { status: 200, json: { account: { id: "unknown" }, dogs: [] } },
 };
 
 test("shows server changes made while disconnected", async ({ context, page, serverDogs }) => {
@@ -45,6 +49,67 @@ test("shows server changes made while disconnected", async ({ context, page, ser
   const saved = await deviceData(page);
   expect(saved).toContain(added.name);
   expect(saved).not.toContain(removed.name);
+});
+
+test("shows a dog's saved vaccinations while disconnected, blocks changes and catches up afterwards", async ({
+  context,
+  page,
+  serverDogs,
+  serverVaccinations,
+}) => {
+  const dog = await serverDogs.create({ name: unique("Burek") });
+  const rabies = await serverVaccinations.create(dog, { given_on: "2025-03-10", next_due_on: "2026-03-10" });
+  await openDogs(page);
+  await context.setOffline(true);
+  await returnToApp(page);
+  await expect(offlineBar(page)).toBeVisible();
+
+  await openVaccinations(page, dog.name);
+  await expect(currentEntries(page)).toHaveCount(1);
+  await expect(currentEntries(page)).toContainText("10 marca 2026");
+  const editButton = page.getByRole("button", { name: "Edytuj: Wścieklizna, 10 marca 2025" });
+  const removeButton = page.getByRole("button", { name: "Usuń: Wścieklizna, 10 marca 2025" });
+  for (const button of [addVaccinationButton(page), editButton, removeButton]) {
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveAccessibleDescription(/będą możliwe, gdy wróci połączenie/);
+    await button.focus();
+    await page.keyboard.press("Enter");
+  }
+  await expect(page.getByRole("alertdialog")).toBeHidden();
+  await expect(page.getByRole("heading", { name: `Szczepienia: ${dog.name}` })).toBeVisible();
+
+  await serverVaccinations.edit(rabies, { next_due_on: "2027-01-15" });
+  await serverVaccinations.create(dog, { type: "lyme" });
+  await context.setOffline(false);
+  await expect(offlineBar(page)).toBeHidden();
+  await expect(currentEntries(page)).toHaveCount(2);
+  await expect(currentEntries(page).first()).toContainText("15 stycznia 2027");
+  await expect(currentEntries(page).last()).toContainText("Borelioza");
+  await expect(editButton).toBeEnabled();
+});
+
+test("removes a dog's vaccinations from the device together with the dog", async ({
+  page,
+  serverDogs,
+  serverVaccinations,
+}) => {
+  const removed = await serverDogs.create({ name: unique("Burek") });
+  const kept = await serverDogs.create({ name: unique("Azor") });
+  const removedVaccine = unique("Grypa");
+  const keptVaccine = unique("Grypa");
+  await serverVaccinations.create(removed, { type: "other", custom_name: removedVaccine });
+  await serverVaccinations.create(kept, { type: "other", custom_name: keptVaccine });
+  await openDogs(page);
+  expect(await deviceData(page)).toContain(removedVaccine);
+
+  // Only the confirmed removal may change the saved copy here, not the check that follows it.
+  await page.route("**/api/dogs", (route) => route.abort());
+  await page.getByRole("button", { name: `Usuń: ${removed.name}` }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Usuń" }).click();
+  await expect(entries(page, removed.name)).toHaveCount(0);
+  const saved = await deviceData(page);
+  expect(saved).not.toContain(removedVaccine);
+  expect(saved).toContain(keptVaccine);
 });
 
 for (const [label, response] of Object.entries(failures)) {
@@ -204,9 +269,17 @@ test("discards saved data it does not understand", async ({ page, serverDogs }) 
   await openDogs(page);
   await page.route("**/api/dogs", (route) => route.abort());
   const saved = await page.evaluate(() => localStorage.getItem("pet-health.dogs") ?? "");
-  expect(saved).toContain('"version":1,"generation"');
+  expect(saved).toContain('"version":2,"generation"');
 
-  for (const text of [saved.replace('"version":1,"generation"', '"version":0,"generation"'), saved.slice(0, -5)]) {
+  const { vaccinations, ...withoutVaccinations } = JSON.parse(saved) as Record<string, unknown>;
+  expect(vaccinations).toBeInstanceOf(Array);
+  // The first one is what the version before vaccinations saved.
+  const unusable = [
+    JSON.stringify({ ...withoutVaccinations, version: 1 }),
+    JSON.stringify(withoutVaccinations),
+    saved.slice(0, -5),
+  ];
+  for (const text of unusable) {
     await page.evaluate((value) => {
       localStorage.setItem("pet-health.dogs", value);
     }, text);
@@ -221,11 +294,11 @@ test("ignores but keeps dogs saved by a newer build", async ({ page, serverDogs 
   await openDogs(page);
   await page.route("**/api/dogs", (route) => route.abort());
   const newer = await page.evaluate(() => {
-    const text = (localStorage.getItem("pet-health.dogs") ?? "").replace('"version":1,', '"version":2,');
+    const text = (localStorage.getItem("pet-health.dogs") ?? "").replace('"version":2,', '"version":3,');
     localStorage.setItem("pet-health.dogs", text);
     return text;
   });
-  expect(newer).toContain('"version":2,');
+  expect(newer).toContain('"version":3,');
 
   await page.reload();
   await expect(page.getByRole("alert")).toContainText("Nie udało się wczytać psów");

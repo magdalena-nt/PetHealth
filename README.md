@@ -56,7 +56,7 @@ npm run dev
 - `npm run lint:fix` - Auto-fix ESLint issues
 - `npm run format` - Run Prettier
 - `npm run smoke` - Smoke test the auth flow against a running server (`BASE_URL`, defaults to `http://localhost:4321`)
-- `npm run test:access` - Check that only the owner can read or change a dog (local services only; see [Access and browser tests](#access-and-browser-tests))
+- `npm run test:access` - Check that only the owner can read or change a dog and its vaccinations (local services only; see [Access and browser tests](#access-and-browser-tests))
 - `npm run test:e2e` - Build the app and test it in Chromium (local services only)
 - `npm run db:types` - Regenerate `src/lib/database.types.ts` from local Supabase
 
@@ -69,7 +69,7 @@ npm run dev
 │ ├── pages/ # Astro pages
 │ │ └── api/ # API endpoints
 │ ├── components/ # UI components (Astro & React)
-│ ├── lib/ # Shared code, including the on-device copy of the dogs
+│ ├── lib/ # Shared code, including the vaccination rules and the on-device copy
 │ └── service-worker/ # Source of the service worker
 ├── integrations/ # Build step that writes dist/client/sw.js
 ├── public/ # Public assets, including the app manifest and icons
@@ -81,7 +81,7 @@ npm run dev
 
 ## Supabase Configuration
 
-This project uses [Supabase](https://supabase.com/) for authentication and for storing dog profiles. Environment variables are declared via Astro's `astro:env` schema and are treated as **server-only secrets** — they are never exposed to the client.
+This project uses [Supabase](https://supabase.com/) for authentication and for storing dog profiles and vaccinations. Environment variables are declared via Astro's `astro:env` schema and are treated as **server-only secrets** — they are never exposed to the client.
 
 ### First-time setup (local, no cloud project needed)
 
@@ -112,10 +112,14 @@ The local Studio UI is available at `http://127.0.0.1:54423`; the email inbox is
 
 ### Database migrations and types
 
-Dog profiles are stored in the `public.dogs` table, created by the migrations in `supabase/migrations/`. Row-level security lets only the owner read or change a dog. The first `npx supabase start` applies all migrations; apply ones added later to a running local stack with:
+Dog profiles are stored in the `public.dogs` table and their vaccinations in `public.vaccinations`, both created by the migrations in `supabase/migrations/`. Row-level security lets only the owner read or change a dog. A vaccination has no owner of its own: access follows the owner of its dog, and removing the dog removes it too.
+
+The Supabase CLI may be linked to the hosted project, and some of its commands then target the hosted database by default. For local work, pass `--local` to every command that accepts it.
+
+The first `npx supabase start` applies all migrations; apply ones added later to a running local stack with:
 
 ```bash
-npx supabase migration up
+npx supabase migration up --local
 ```
 
 After changing the schema, regenerate the committed types with `npm run db:types`. Do not edit `src/lib/database.types.ts` by hand.
@@ -150,16 +154,18 @@ For the hosted project, set the production Site URL to `https://pethealth.parcha
 | `/auth/signup`        | Email/password sign-up form                                                                      |
 | `/auth/confirm-email` | Post-signup "check your inbox" page                                                              |
 | `/auth/confirm`       | Confirmation page; a user click submits the one-time token for verification                      |
-| `/dashboard`          | The signed-in user's dogs (redirects to `/auth/signin` if unauthenticated)                       |
+| `/dashboard`          | The signed-in user's dogs and vaccinations (redirects to `/auth/signin` if unauthenticated)      |
 | `/offline`            | Public page without account data, shown by the service worker when `/dashboard` cannot be loaded |
 
 Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_ROUTES` array there to require authentication.
 
-## Dogs, offline use and installation
+## Dogs, vaccinations, offline use and installation
 
 - **Dogs:** `/dashboard` lists the signed-in user's dogs, which can be added, edited and permanently removed. The browser never talks to Supabase: it calls the JSON routes under `/api/dogs`, which use the user's session. A save based on outdated data is refused, and the current data is loaded.
-- **On-device copy:** after each successful check with the server, the active account's dogs are saved in `localStorage` by `src/lib/dog-cache.ts`, the only module that handles private data on the device. While a check fails, the saved dogs stay readable with the time of the last refresh, and changes are blocked. Nothing is queued for later.
-- **Signing out** removes the dogs from the device at once. Without a connection, the server session is ended on the next connected visit, before anyone can sign in.
+- **Vaccinations:** each dog has a screen where its vaccinations can be added, edited and permanently removed, through `/api/vaccinations`. `GET /api/dogs` returns them together with the dogs. The form suggests a next date 12 months after the given one, which the owner can change or clear.
+- **Reminders:** the home screen lists the vaccinations of all dogs that are overdue or due within 30 days, by next date. For each dog and vaccine only the most recently given entry counts; if it has no next date, there is no reminder. The rules are in `src/lib/vaccinations.ts` and run on the device with its local date, so the list stays correct offline. Nothing is sent outside the app.
+- **On-device copy:** after each successful check with the server, the active account's dogs and vaccinations are saved as one record in `localStorage` by `src/lib/dog-cache.ts`, the only module that handles private data on the device. A record in an older format is discarded. While a check fails, the saved data stays readable with the time of the last refresh, and changes are blocked. Nothing is queued for later.
+- **Signing out** removes the dogs and vaccinations from the device at once. Without a connection, the server session is ended on the next connected visit, before anyone can sign in.
 - **Service worker:** `npm run build` writes `dist/client/sw.js` from `src/service-worker/sw.js`, with a new build ID and the list of files in `_astro` and `icons`. It stores only those files and `/offline`, never API responses or signed-in pages. `/dashboard` is loaded from the network first; `/offline` replaces it after a network failure, a 5xx response or 5 seconds without a response. Other pages are left to the browser. A new version takes over once all pages using the old one are closed.
 - **Development:** `npm run dev` has no service worker. To try offline opening, build the app, start Wrangler as described in [Smoke test](#smoke-test), open the app once, and then stop Wrangler.
 - **Installation:** Chromium browsers, including Chrome on Android, can install the app. When the browser offers it, the home screen shows a card with an install button, until the app is installed or the card is dismissed. Behavior on iPhone, including installation and offline opening, has not been verified, and the app gives no iPhone instructions.
@@ -186,7 +192,7 @@ Before merging a trusted PR, run lint, type checking, and the smoke, access and 
 ```powershell
 npm run lint
 npx astro check
-npm run dev
+npm run dev -- --host 127.0.0.1
 ```
 
 In a second terminal, with local Supabase running and email confirmation disabled:
@@ -219,14 +225,20 @@ npx wrangler deploy --dry-run
 
 ### Database changes before a merge
 
-Merging deploys the code but does not apply migrations, and preview and production share one hosted database. If a PR adds a migration, the owner applies it before deploying the preview or merging, after checking that the currently deployed version works with it. The owner links the Supabase CLI to the hosted project privately, then runs:
+Merging deploys the code but does not apply migrations, and preview and production share one hosted database. If a PR adds a migration, the owner applies it before deploying the preview or merging, after checking that the currently deployed version works with it. The owner links the Supabase CLI to the hosted project privately. These two commands only read, so an agent may run them too:
 
 ```powershell
-npx supabase db push --dry-run
-npx supabase db push
+npx supabase migration list --linked
+npx supabase db push --dry-run --linked
 ```
 
-Run the second command only if the first lists exactly the expected migrations. Never reset the hosted database or run `supabase config push`.
+If the dry run lists exactly the expected migrations, the owner, never an agent, applies them:
+
+```powershell
+npx supabase db push --linked
+```
+
+Never reset the hosted database or run `supabase config push`.
 
 ### Recovery and limitations
 
@@ -234,7 +246,7 @@ If a production build is wrong, stop pushes and disable/disconnect production Bu
 
 If a deployed service worker is faulty, rolling back the Worker is not enough: browsers keep the installed one. Deploy a replacement `sw.js` that deletes its storage and unregisters itself.
 
-Vaccinations and sharing are not implemented yet. Behavior on iPhone is unverified.
+Sharing is not implemented yet. Behavior on iPhone is unverified.
 
 ## Smoke test
 
@@ -243,7 +255,7 @@ Vaccinations and sharing are not implemented yet. Behavior on iPhone is unverifi
 ```powershell
 # Terminal 1
 npx supabase start
-npm run dev
+npm run dev -- --host 127.0.0.1
 
 # Terminal 2
 $env:BASE_URL = 'http://127.0.0.1:4321'
@@ -267,20 +279,20 @@ npm run smoke
 
 Keep Wrangler in local mode; never run this check against a hosted or public Worker.
 
-> **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It does not cover dogs or offline use; the access and browser tests below do. There is no unit test framework.
+> **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It does not cover dogs, vaccinations or offline use; the access and browser tests below do. There is no unit test framework.
 
 ## Access and browser tests
 
-Both need Docker and a running local Supabase with email confirmation disabled. They create accounts and dogs, so they refuse to run against anything but local addresses. Never point them at the hosted project or a public Worker.
+Both need Docker and a running local Supabase with email confirmation disabled. They create accounts, dogs and vaccinations, so they refuse to run against anything but local addresses. Never point them at the hosted project or a public Worker.
 
-`npm run test:access` checks the database rules with two accounts and an anonymous visitor. With `BASE_URL` set to a running local app, it also checks the app's API:
+`npm run test:access` checks the database rules with two accounts and an anonymous visitor. With `BASE_URL` set to a running local app, started with `npm run dev -- --host 127.0.0.1`, it also checks the app's API:
 
 ```powershell
 $env:BASE_URL = 'http://127.0.0.1:4321'
 npm run test:access
 ```
 
-`npm run test:e2e` builds the app, serves it with Wrangler on port 4331 and tests it with Playwright: managing dogs, saved dogs, signing out, installation and opening offline. A second copy on port 4332 uses an unreachable Supabase address, to test an outage. The build reads `.dev.vars`, which must point to local Supabase. Install the browser once:
+`npm run test:e2e` builds the app, serves it with Wrangler on port 4331 and tests it with Playwright: managing dogs and vaccinations, reminders, saved data, signing out, installation and opening offline. A second copy on port 4332 uses an unreachable Supabase address, to test an outage. The build reads `.dev.vars`, which must point to local Supabase. Install the browser once:
 
 ```powershell
 npx playwright install chromium

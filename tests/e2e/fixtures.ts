@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { type APIRequestContext, type Locator, type Page, test as base, expect } from "@playwright/test";
 import type { Dog, DogValues } from "../../src/lib/dogs";
+import type { Vaccination, VaccinationValues } from "../../src/lib/vaccinations";
 import { statePathOf } from "./accounts";
 import { APP_URL } from "./environment";
 
-/** Makes a name or breed that no other test, or leftover of an interrupted run, can share. */
+/** Makes a name, breed or vaccine that no other test, or leftover of an interrupted run, can share. */
 export function unique(text: string): string {
   return `${text} ${randomUUID().slice(0, 8)}`;
 }
@@ -55,7 +56,43 @@ export class ServerDogs {
   }
 }
 
-export const test = base.extend<{ serverDogs: ServerDogs }>({
+/** Vaccinations on the server. They disappear with their dog, so they need no cleanup of their own. */
+export class ServerVaccinations {
+  readonly #request: APIRequestContext;
+
+  constructor(request: APIRequestContext) {
+    this.#request = request;
+  }
+
+  async create(dog: Dog, values: Partial<VaccinationValues> = {}): Promise<Vaccination> {
+    const data = { id: randomUUID(), dog_id: dog.id, type: "rabies", given_on: "2025-03-10", ...values };
+    const response = await this.#request.post("/api/vaccinations", { data });
+    expect(response.status()).toBe(201);
+    return ((await response.json()) as { vaccination: Vaccination }).vaccination;
+  }
+
+  async list(dog: Dog): Promise<Vaccination[]> {
+    const response = await this.#request.get("/api/dogs");
+    expect(response.status()).toBe(200);
+    const { vaccinations } = (await response.json()) as { vaccinations: Vaccination[] };
+    return vaccinations.filter((vaccination) => vaccination.dog_id === dog.id);
+  }
+
+  async edit(vaccination: Vaccination, changes: Partial<VaccinationValues>) {
+    const { id, type, custom_name, given_on, next_due_on, version } = vaccination;
+    const data = { type, custom_name, given_on, next_due_on, version, ...changes };
+    const response = await this.#request.patch(`/api/vaccinations/${id}`, { data });
+    expect(response.status()).toBe(200);
+  }
+
+  async remove({ id }: Vaccination) {
+    // Without a body the app's cross-site check requires an origin.
+    const response = await this.#request.delete(`/api/vaccinations/${id}`, { headers: { Origin: APP_URL } });
+    expect(response.status()).toBe(204);
+  }
+}
+
+export const test = base.extend<{ serverDogs: ServerDogs; serverVaccinations: ServerVaccinations }>({
   storageState: async ({}, use, testInfo) => {
     await use(statePathOf(testInfo.parallelIndex));
   },
@@ -72,6 +109,9 @@ export const test = base.extend<{ serverDogs: ServerDogs }>({
     },
     { auto: true },
   ],
+  serverVaccinations: async ({ context }, use) => {
+    await use(new ServerVaccinations(context.request));
+  },
 });
 
 export async function openDogs(page: Page) {
@@ -88,9 +128,24 @@ export function saveButton(page: Page): Locator {
   return page.getByRole("button", { name: "Zapisz" });
 }
 
-/** List entries containing the text, in the order shown. */
+/** Dogs in the list whose entry contains the text, in the order shown. */
 export function entries(page: Page, text: string): Locator {
-  return page.getByRole("listitem").filter({ hasText: text });
+  return page.getByRole("list", { name: "Twoje psy" }).getByRole("listitem").filter({ hasText: text });
+}
+
+/** Opens a dog's vaccinations from the list of dogs. */
+export async function openVaccinations(page: Page, dogName: string) {
+  await page.getByRole("button", { name: `Szczepienia: ${dogName}` }).click();
+  await expect(page.getByRole("heading", { name: `Szczepienia: ${dogName}` })).toBeVisible();
+}
+
+/** The dog's vaccinations that count, in the order shown. */
+export function currentEntries(page: Page): Locator {
+  return page.getByRole("list", { name: "Aktualne szczepienia" }).getByRole("listitem");
+}
+
+export function addVaccinationButton(page: Page): Locator {
+  return page.getByRole("button", { name: /^Dodaj (pierwsze )?szczepienie$/ });
 }
 
 export async function openEditForm(page: Page, name: string) {

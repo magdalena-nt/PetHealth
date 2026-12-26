@@ -1,34 +1,17 @@
-import { latestServerBirthDate, parseDog } from "@/lib/dogs";
-import {
-  DOG_COLUMNS,
-  type RequestFieldErrors,
-  conflict,
-  dogRoute,
-  fail,
-  findDog,
-  invalid,
-  isUuid,
-  json,
-  readJsonBody,
-  unwrap,
-} from "@/lib/dogs-api";
+import { apiRoute, fail, invalid, isUuid, isVersion, json, readJsonBody, unwrap } from "@/lib/api";
+import { latestServerDate, parseDog } from "@/lib/dogs";
+import { DOG_COLUMNS, type RequestFieldErrors, conflict, findDog } from "@/lib/dogs-api";
 
 export const prerender = false;
 
-const MAX_INTEGER = 2 ** 31 - 1;
-
-function isVersion(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= MAX_INTEGER;
-}
-
-export const PATCH = dogRoute(async ({ context, supabase }) => {
+export const PATCH = apiRoute(async ({ context, supabase }) => {
   const body = await readJsonBody(context.request);
   if (!body) return fail(415, "not_json");
   const { id } = context.params;
   if (!isUuid(id)) return fail(404, "not_found");
 
   const { version } = body;
-  const { values, errors } = parseDog(body, latestServerBirthDate());
+  const { values, errors } = parseDog(body, latestServerDate());
   const fields: RequestFieldErrors = { ...errors };
   // An edit replaces every field, so an omitted one must not silently erase the stored value.
   if (body.breed === undefined) fields.breed = "required";
@@ -45,7 +28,7 @@ export const PATCH = dogRoute(async ({ context, supabase }) => {
   return current ? conflict(current) : fail(404, "not_found");
 });
 
-export const DELETE = dogRoute(async ({ context, supabase }) => {
+export const DELETE = apiRoute(async ({ context, supabase }) => {
   const { id } = context.params;
   if (!isUuid(id)) return fail(404, "not_found");
 

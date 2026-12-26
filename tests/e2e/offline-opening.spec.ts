@@ -4,7 +4,17 @@ import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { emailOf } from "./accounts";
 import { AppServer } from "./app-server";
-import { addButton, deviceData, entries, expect, test as base, unique } from "./fixtures";
+import {
+  addButton,
+  addVaccinationButton,
+  currentEntries,
+  deviceData,
+  entries,
+  expect,
+  openVaccinations,
+  test as base,
+  unique,
+} from "./fixtures";
 import { useOwnAccount } from "./session";
 
 const test = base.extend<{ app: AppServer }>({
@@ -105,6 +115,40 @@ test("opens the saved dogs while the server is stopped, and recovers when it ret
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-account-id");
   await expect(addButton(page)).toBeEnabled();
+});
+
+test("opens a dog's saved vaccinations while the server is stopped", async ({
+  app,
+  page,
+  serverDogs,
+  serverVaccinations,
+}) => {
+  const dog = await serverDogs.create({ name: unique("Burek") });
+  await serverVaccinations.create(dog, { given_on: "2025-03-10", next_due_on: "2026-03-10" });
+  await visitOnline(page, app);
+
+  await app.stop();
+  await page.goto(app.url("/dashboard"));
+  await expect(offlineBar(page)).toBeVisible();
+  await expectStoredPage(page);
+  await openVaccinations(page, dog.name);
+  await expect(currentEntries(page)).toHaveCount(1);
+  await expect(currentEntries(page)).toContainText("Wścieklizna");
+  await expect(currentEntries(page)).toContainText("10 marca 2026");
+  for (const button of [
+    addVaccinationButton(page),
+    page.getByRole("button", { name: /^Edytuj: Wścieklizna/ }),
+    page.getByRole("button", { name: /^Usuń: Wścieklizna/ }),
+  ]) {
+    await expect(button).toBeDisabled();
+  }
+
+  await serverVaccinations.create(dog, { type: "lyme" });
+  await app.start();
+  await retryButton(page).click();
+  await expect(offlineBar(page)).toBeHidden();
+  await expect(currentEntries(page)).toHaveCount(2);
+  await expect(addVaccinationButton(page)).toBeEnabled();
 });
 
 test("opens the saved dogs instead of a 503 page", async ({ app, page, serverDogs }) => {
@@ -307,8 +351,12 @@ test("the service worker stores only the listed files and the offline page", asy
   app,
   page,
   serverDogs,
+  serverVaccinations,
 }, testInfo) => {
-  const { name } = await serverDogs.create({ name: unique("Burek") });
+  const dog = await serverDogs.create({ name: unique("Burek") });
+  const { name } = dog;
+  const vaccine = unique("Grypa");
+  await serverVaccinations.create(dog, { type: "other", custom_name: vaccine });
   await visitOnline(page, app);
   // Again, now that the service worker sees every request.
   await page.goto(app.url("/"));
@@ -332,7 +380,7 @@ test("the service worker stores only the listed files and the offline page", asy
   });
   expect(stored.map((file) => file.path).sort()).toEqual(["/offline", ...readStoredAssets()].sort());
   for (const file of stored) {
-    for (const secret of [name, accountId, emailOf(testInfo.parallelIndex)]) {
+    for (const secret of [name, vaccine, accountId, emailOf(testInfo.parallelIndex)]) {
       expect(file.text.includes(secret), `${file.path} contains ${secret}`).toBe(false);
     }
   }
